@@ -1,7 +1,7 @@
 {
   "name": "operators",
   "description": "Policy-free operator dispatch and named Wingman co-researcher sessions for Codex and agy.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "keywords": [
     "mcp",
     "codex",

@@ -88,8 +88,8 @@
     },
     {
       "name": "mindsets",
-      "description": "Operating-mode skills that re-trigger the right cognitive stance for a session: researcher (generative exploration), mechanic (keep-alive / operator execution discipline), wingman (codex co-researcher collaboration), and bakeoff (undirected multi-entrant competitions for idea mining).",
-      "version": "0.3.1",
+      "description": "Operating-mode skills that re-trigger the right cognitive stance for a session: researcher (generative exploration), mechanic (keep-alive / operator execution discipline), and bakeoff (undirected multi-entrant competitions for idea mining).",
+      "version": "0.3.2",
       "author": {
         "name": "Claude's World"
       },
@@ -108,7 +108,7 @@
     {
       "name": "operators",
       "description": "Policy-free operator dispatch and named Wingman co-researcher sessions for Codex and agy.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "keywords": [
         "mcp",
         "codex",
