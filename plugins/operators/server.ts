@@ -281,6 +281,7 @@ mcp.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }))
 mcp.setRequestHandler(CallToolRequestSchema, async req => {
   const args = asObject(req.params.arguments)
   try {
+    ensureDirs(wingmanTools.some(tool => tool.name === req.params.name) ? wingmanRuntime : RT)
     switch (req.params.name) {
       case 'wingman_ask':
         return await wingmanAsk(args)
@@ -308,10 +309,9 @@ mcp.setRequestHandler(CallToolRequestSchema, async req => {
   }
 })
 
-ensureDirs(RT)
-ensureDirs(wingmanRuntime)
 if (process.argv[2] === '__run_job') {
   try {
+    ensureDirs(RT)
     await runJob(RT, requiredString({ spec: process.argv[3] }, 'spec'))
     process.exit(0)
   } catch (err) {
