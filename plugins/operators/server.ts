@@ -44,6 +44,8 @@ import {
   toolText,
 } from './core.ts'
 
+import { wingmanAsk, wingmanRuntime, wingmanSessions, wingmanTools } from './wingman.ts'
+
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
 const SERVER_PATH = fileURLToPath(import.meta.url)
 const CONFIG_PATH = process.env.OPERATORS_CONFIG_PATH ?? join(PLUGIN_DIR, 'config.json')
@@ -261,6 +263,7 @@ async function agyAsk(args: JsonObject) {
 }
 
 const tools = [
+  ...wingmanTools,
   { name: 'codex_plan', description: 'Stage 1 plan-only Codex dispatch.', inputSchema: { type: 'object', properties: { session: { type: 'string' }, brief_path: { type: 'string' }, cwd: { type: 'string' }, model: { type: 'string', description: 'Codex model. Defaults to gpt-6.1-sol.' }, effort: { type: 'string', enum: ['low', 'medium', 'high', 'xhigh'] }, sandbox: { type: 'string', enum: ['workspace-write', 'danger-full-access'] }, network: { type: 'boolean', description: 'Under workspace-write, whether outbound network is enabled (default true) via sandbox_workspace_write.network_access. No effect under danger-full-access.' }, background: { type: 'boolean' }, replace: { type: 'boolean' } }, required: ['session', 'brief_path', 'cwd'] } },
   { name: 'codex_exec', description: 'One-shot fresh Codex dispatch with no registry entry.', inputSchema: { type: 'object', properties: { session: { type: 'string' }, brief: { type: 'string' }, brief_path: { type: 'string' }, cwd: { type: 'string' }, model: { type: 'string', description: 'Codex model. Defaults to gpt-6.1-sol.' }, effort: { type: 'string', enum: ['low', 'medium', 'high', 'xhigh'] }, sandbox: { type: 'string', enum: ['workspace-write', 'danger-full-access'] }, network: { type: 'boolean', description: 'Under workspace-write, whether outbound network is enabled (default true) via sandbox_workspace_write.network_access. No effect under danger-full-access.' }, background: { type: 'boolean' } }, required: ['cwd'] } },
   { name: 'codex_implement', description: 'Resume a staged Codex implementation session.', inputSchema: { type: 'object', properties: { session: { type: 'string' }, directive: { type: 'string' }, directive_path: { type: 'string' }, background: { type: 'boolean' } }, required: ['session'] } },
@@ -273,12 +276,16 @@ const tools = [
 // Keep in sync with .claude-plugin/plugin.json — a server advertising a version
 // the plugin no longer ships makes deployed behavior impossible to correlate
 // with a release.
-const mcp = new Server({ name: 'operators', version: '0.2.4' }, { capabilities: { tools: {} } })
+const mcp = new Server({ name: 'operators', version: '0.3.0' }, { capabilities: { tools: {} } })
 mcp.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }))
 mcp.setRequestHandler(CallToolRequestSchema, async req => {
   const args = asObject(req.params.arguments)
   try {
     switch (req.params.name) {
+      case 'wingman_ask':
+        return await wingmanAsk(args)
+      case 'wingman_sessions':
+        return wingmanSessions(args)
       case 'codex_plan':
         return await codexPlan(args)
       case 'codex_exec':
@@ -302,6 +309,7 @@ mcp.setRequestHandler(CallToolRequestSchema, async req => {
 })
 
 ensureDirs(RT)
+ensureDirs(wingmanRuntime)
 if (process.argv[2] === '__run_job') {
   try {
     await runJob(RT, requiredString({ spec: process.argv[3] }, 'spec'))

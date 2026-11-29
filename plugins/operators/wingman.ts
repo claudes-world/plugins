@@ -1,24 +1,16 @@
-#!/usr/bin/env bun
-
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { dirname, join, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import {
   asObject,
-  BunLineStdioTransport,
   clearSessionReservation,
   codexFreshArgv,
   codexResumeArgv,
   content,
-  ensureDirs,
   expandHome,
   headFile,
   JsonObject,
   listSessions,
   loadSession,
-  log,
   logPath,
   maybeLoadSession,
   optionalBoolean,
@@ -39,7 +31,7 @@ const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
 const CODEX_BIN = process.env.WINGMAN_CODEX_BIN ?? process.env.OPERATORS_CODEX_BIN ?? 'codex'
 const WINGMAN_MODEL = 'gpt-6.2-astra'
 const RT: Runtime = runtimeFromConfig({
-  configPath: process.env.WINGMAN_CONFIG_PATH ?? join(PLUGIN_DIR, 'config.json'),
+  configPath: process.env.WINGMAN_CONFIG_PATH ?? join(PLUGIN_DIR, 'wingman-config.json'),
   stateEnv: 'WINGMAN_STATE_DIR',
   defaultStateDir: '~/.local/state/wingman',
 })
@@ -56,7 +48,7 @@ function wingmanPrompt(mode: string, message: string): string {
   return `${WINGMAN_MODES[mode] ?? WINGMAN_MODES['open-question']}\n\nUser message:\n${message}\n`
 }
 
-async function wingmanAsk(args: JsonObject) {
+export async function wingmanAsk(args: JsonObject) {
   const session = requiredString(args, 'session')
   const message = requiredString(args, 'message')
   const mode = optionalString(args.mode) ?? 'open-question'
@@ -131,13 +123,13 @@ async function wingmanAsk(args: JsonObject) {
   )
 }
 
-function wingmanSessions(args: JsonObject) {
+export function wingmanSessions(args: JsonObject) {
   const name = optionalString(args.name)
   if (name) return content(JSON.stringify(loadSession(RT, name), null, 2))
   return content(JSON.stringify(listSessions(RT), null, 2))
 }
 
-const tools = [
+export const wingmanTools = [
   {
     name: 'wingman_ask',
     description: 'Ask or resume a named Codex co-researcher session.',
@@ -156,19 +148,4 @@ const tools = [
   { name: 'wingman_sessions', description: 'List or inspect wingman sessions.', inputSchema: { type: 'object', properties: { name: { type: 'string' } } } },
 ]
 
-const mcp = new Server({ name: 'wingman', version: '0.2.4' }, { capabilities: { tools: {} } })
-mcp.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }))
-mcp.setRequestHandler(CallToolRequestSchema, async req => {
-  const args = asObject(req.params.arguments)
-  try {
-    if (req.params.name === 'wingman_ask') return await wingmanAsk(args)
-    if (req.params.name === 'wingman_sessions') return wingmanSessions(args)
-    return content(`unknown tool: ${req.params.name}`, true)
-  } catch (err) {
-    return content(`${req.params.name} failed: ${err instanceof Error ? err.message : String(err)}`, true)
-  }
-})
-
-ensureDirs(RT)
-await mcp.connect((process.env.WINGMAN_TEST_TRANSPORT === 'bun-line' ? new BunLineStdioTransport() : new StdioServerTransport()) as never)
-log('wingman', `ready state=${RT.stateDir}`)
+export { RT as wingmanRuntime }

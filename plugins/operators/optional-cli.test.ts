@@ -15,17 +15,17 @@ test('installed MCP reports absent optional CLIs and still lists sessions', asyn
   const absent = join(scratch, 'absent-cli')
   const env = { ...process.env, [`${prefix}_STATE_DIR`]: join(scratch, 'state'),
     [`${prefix}_TEST_TRANSPORT`]: 'bun-line', [`${prefix}_CODEX_BIN`]: absent,
-    OPERATORS_AGY_BIN: absent }
-  const calls = name === 'wingman'
-    ? [['wingman_ask', { session: 'missing', message: 'fixture', new: { cwd: scratch } }]]
-    : [['codex_exec', { brief: 'fixture', cwd: scratch }],
-       ['agy_ask', { prompt: 'fixture', model: 'gemini-3.5-flash', cwd: scratch }]]
+    OPERATORS_AGY_BIN: absent, WINGMAN_CODEX_BIN: absent, WINGMAN_STATE_DIR: join(scratch, 'wingman') }
+  const calls = [['wingman_ask', { session: 'missing', message: 'fixture', new: { cwd: scratch } }],
+    ['codex_exec', { brief: 'fixture', cwd: scratch }],
+    ['agy_ask', { prompt: 'fixture', model: 'gemini-3.5-flash', cwd: scratch }]]
   try {
     const messages: any[] = [
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'fixture', version: '1' } } },
       { jsonrpc: '2.0', method: 'notifications/initialized', params: {} },
       ...calls.map(([tool, args], i) => ({ jsonrpc: '2.0', id: i + 2, method: 'tools/call', params: { name: tool, arguments: args } })),
-      { jsonrpc: '2.0', id: 99, method: 'tools/call', params: { name: name === 'wingman' ? 'wingman_sessions' : 'operator_sessions', arguments: {} } },
+      { jsonrpc: '2.0', id: 98, method: 'tools/call', params: { name: 'wingman_sessions', arguments: {} } },
+      { jsonrpc: '2.0', id: 99, method: 'tools/call', params: { name: 'operator_sessions', arguments: {} } },
     ]
     const child = Bun.spawn(command, { cwd: scratch, env, stdin: new Blob([messages.map(m => JSON.stringify(m)).join('\n') + '\n']), stdout: 'pipe', stderr: 'pipe' })
     const output = await new Response(child.stdout).text()
@@ -38,6 +38,7 @@ test('installed MCP reports absent optional CLIs and still lists sessions', asyn
       expect(result.content[0].text).toContain('spawn failed')
       expect(result.content[0].text).toContain('absent-cli')
     }
+    expect(JSON.parse(replies.find(r => r.id === 98).result.content[0].text)).toEqual([])
     expect(replies.find(r => r.id === 99).result.isError).not.toBe(true)
     expect(JSON.parse(replies.find(r => r.id === 99).result.content[0].text)).toEqual([])
   } finally { rmSync(scratch, { recursive: true, force: true }) }
