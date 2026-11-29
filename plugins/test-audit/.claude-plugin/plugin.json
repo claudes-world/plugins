@@ -1,0 +1,16 @@
+{
+  "name": "test-audit",
+  "version": "0.1.0",
+  "description": "A delete-by-default test-suite audit: slice the suite, plant known-bad calibration tests, gather coverage and CI evidence, run prosecutor, defender and judge agents per slice, and produce a report and a delete list.",
+  "author": {
+    "name": "Claude's World"
+  },
+  "keywords": [
+    "testing",
+    "test-audit",
+    "test-suite",
+    "coverage",
+    "workflow"
+  ],
+  "license": "MIT"
+}
