@@ -1,7 +1,7 @@
 # Plugins
 
-Source of truth for seven public core plugins: changelog, docs-researcher, image-gen,
-interaction-craft, mindsets, operators, and vnc-computer. Contributions and fixes
+Source of truth for eight public core plugins: changelog, docs-researcher, image-gen,
+interaction-craft, mindsets, operators, test-audit, and vnc-computer. Contributions and fixes
 belong in this repository.
 
 The root Claude marketplace is `claudes-world-core`. Each directory under
