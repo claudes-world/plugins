@@ -23,7 +23,7 @@ function events(){ const raw=readFileSync(tracePath,'utf8').trim(); return raw?r
 function last(t){ return events().filter(e=>e.tool===t).at(-1) }
 async function rpc(method, params={}, timeoutMs=60000){
   const input=[JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'operators-harness',version:'0.0.1'}}}),JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized',params:{}}),JSON.stringify({jsonrpc:'2.0',id:2,method,params})].join('\n')+'\n'
-  const p=Bun.spawn(['bun','server.bundle.js'],{cwd:pluginDir,stdin:new Blob([input]),stdout:'pipe',stderr:'pipe',env:{...process.env,OPERATORS_TEST_TRANSPORT:'bun-line',OPERATORS_STATE_DIR:state,OPERATORS_CODEX_BIN:join(pluginDir,'test-stubs/codex'),OPERATORS_AGY_BIN:join(pluginDir,'test-stubs/agy'),OPERATORS_STUB_TRACE:tracePath}})
+  const p=Bun.spawn(['bun','server.bundle.js'],{cwd:pluginDir,stdin:new Blob([input]),stdout:'pipe',stderr:'pipe',env:{...process.env,OPERATORS_TEST_TRANSPORT:'bun-line',OPERATORS_STATE_DIR:state,WINGMAN_STATE_DIR:join(state,'wingman'),OPERATORS_CODEX_BIN:join(pluginDir,'test-stubs/codex'),OPERATORS_AGY_BIN:join(pluginDir,'test-stubs/agy'),OPERATORS_STUB_TRACE:tracePath}})
   let timer; const status=await Promise.race([p.exited.then(()=> 'exited'), new Promise(r=>timer=setTimeout(()=>r('timeout'),timeoutMs))]); clearTimeout(timer)
   if(status==='timeout'){ p.kill(); throw new Error(`timeout ${method}`) }
   const out=await new Response(p.stdout).text(), err=await new Response(p.stderr).text(); if(err.trim()) process.stderr.write(err)
@@ -70,3 +70,5 @@ JS
 
 PLUGIN_DIR="$PLUGIN_DIR" OPERATORS_STATE_DIR="$STATE/state" OPERATORS_STUB_TRACE="$TRACE" OPERATORS_WORK="$WORK" OPERATORS_BRIEF="$BRIEF" bun "$HARNESS"
 echo "Scratch state: $STATE"
+
+bash "$PLUGIN_DIR/wingman-test-harness.sh"

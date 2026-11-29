@@ -1,12 +1,14 @@
 {
   "name": "operators",
-  "description": "Policy-free operator dispatch MCP tools for Codex and agy.",
-  "version": "0.2.4",
+  "description": "Policy-free operator dispatch and named Wingman co-researcher sessions for Codex and agy.",
+  "version": "0.3.0",
   "keywords": [
     "mcp",
     "codex",
     "operators",
-    "gemini"
+    "gemini",
+    "research",
+    "wingman"
   ],
   "license": "MIT"
 }

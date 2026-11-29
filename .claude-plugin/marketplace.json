@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "docs-researcher",
-      "description": "Version-pinned library documentation on demand: a sandboxed researcher subagent wired to the Context7 MCP (resolve-library-id / query-docs) with WebSearch fallback. Scoped to the subagent — not the orchestrator/agent base context.",
+      "description": "Version-pinned library documentation on demand: a sandboxed researcher subagent wired to the Context7 MCP (resolve-library-id / query-docs) with WebSearch fallback. Scoped to the subagent \u2014 not the orchestrator/agent base context.",
       "version": "0.1.1",
       "keywords": [
         "mcp",
@@ -36,7 +36,7 @@
     },
     {
       "name": "interaction-craft",
-      "description": "How interfaces earn their feel — the motion guidance (stagger, never synchronize), perceived-performance doctrine, and the iOS mechanics behind both, distilled from a deep read of the Telegram iOS source; plus screen design (layout, typography, colour, touch targets, UI wording) with a design planner and a design reviewer that turn asks into numeric targets and check renders against them, Jetpack Compose first.",
+      "description": "How interfaces earn their feel \u2014 the motion guidance (stagger, never synchronize), perceived-performance doctrine, and the iOS mechanics behind both, distilled from a deep read of the Telegram iOS source; plus screen design (layout, typography, colour, touch targets, UI wording) with a design planner and a design reviewer that turn asks into numeric targets and check renders against them, Jetpack Compose first.",
       "version": "0.2.0",
       "author": {
         "name": "Claude's World"
@@ -92,13 +92,15 @@
     },
     {
       "name": "operators",
-      "description": "Policy-free operator dispatch MCP tools for Codex and agy.",
-      "version": "0.2.4",
+      "description": "Policy-free operator dispatch and named Wingman co-researcher sessions for Codex and agy.",
+      "version": "0.3.0",
       "keywords": [
         "mcp",
         "codex",
         "operators",
-        "gemini"
+        "gemini",
+        "research",
+        "wingman"
       ],
       "source": "./plugins/operators"
     },
@@ -123,18 +125,6 @@
         "mcp"
       ],
       "source": "./plugins/vnc-computer"
-    },
-    {
-      "name": "wingman",
-      "description": "A standalone Codex co-researcher MCP plugin with reusable named sessions and journaling.",
-      "version": "0.2.5",
-      "keywords": [
-        "mcp",
-        "codex",
-        "research",
-        "wingman"
-      ],
-      "source": "./plugins/wingman"
     }
   ]
 }
