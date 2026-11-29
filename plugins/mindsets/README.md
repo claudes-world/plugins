@@ -10,6 +10,8 @@ This directory is an independent plugin root. Enable it in your plugin host.
 Owned code and content are MIT licensed; third-party terms remain in
 `THIRD_PARTY_NOTICES.md`. Provider requirements are declared in `providers.json`.
 
+The grill-me skill is adapted from [Matt Pocock's grill-me skill](https://github.com/mattpocock/skills/blob/a6bdfd9fed6c17d21b306aeb7ff6a0de8b72ef3c/grill-me/SKILL.md); see `THIRD_PARTY_NOTICES.md` for its MIT notice.
+
 Validate the installed skill/agent entrypoints with `python3 test_package.py`.
 
 The wingman/co-researcher workflow optionally uses a host-installed Codex CLI and
