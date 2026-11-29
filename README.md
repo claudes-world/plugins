@@ -1,6 +1,6 @@
 # Plugins
 
-Source of truth for six public core plugins: docs-researcher, image-gen,
+Source of truth for seven public core plugins: changelog, docs-researcher, image-gen,
 interaction-craft, mindsets, operators, and vnc-computer. Contributions and fixes
 belong in this repository.
 

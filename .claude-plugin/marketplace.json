@@ -5,6 +5,21 @@
   },
   "plugins": [
     {
+      "name": "changelog",
+      "description": "A changelog-entry skill for release notes people read: every bullet opens with a bold present-tense sentence stating what the reader now sees or gets, checked against the pull request's diff.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Claude's World"
+      },
+      "keywords": [
+        "changelog",
+        "release-notes",
+        "writing",
+        "documentation"
+      ],
+      "source": "./plugins/changelog"
+    },
+    {
       "name": "docs-researcher",
       "description": "Version-pinned library documentation on demand: a sandboxed researcher subagent wired to the Context7 MCP (resolve-library-id / query-docs) with WebSearch fallback. Scoped to the subagent \u2014 not the orchestrator/agent base context.",
       "version": "0.1.1",

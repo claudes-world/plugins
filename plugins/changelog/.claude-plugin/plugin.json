@@ -1,0 +1,15 @@
+{
+  "name": "changelog",
+  "version": "0.1.0",
+  "description": "A changelog-entry skill for release notes people read: every bullet opens with a bold present-tense sentence stating what the reader now sees or gets, checked against the pull request's diff.",
+  "author": {
+    "name": "Claude's World"
+  },
+  "keywords": [
+    "changelog",
+    "release-notes",
+    "writing",
+    "documentation"
+  ],
+  "license": "MIT"
+}
