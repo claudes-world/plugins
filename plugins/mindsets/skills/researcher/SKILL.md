@@ -35,7 +35,7 @@ One observation is **not** a law. The trap: you see a clean result once and log 
 
 ## Use the wingman as an honesty backstop
 
-Route a conclusion through a co-researcher model's **"stress-test my conclusion"** mode *before* you journal it, not after (see `mindsets:wingman`). This is the highest-value collaboration mode and the easiest to skip in solo runs — it's exactly what catches over-claims. Independent oracle > your own confidence.
+Route a conclusion through a co-researcher model's **"stress-test my conclusion"** mode *before* you journal it, not after (see `operators:wingman`). This is the highest-value collaboration mode and the easiest to skip in solo runs — it's exactly what catches over-claims. Independent oracle > your own confidence.
 
 **Brief the co-researcher before experiments and before acting on pre-registered predictions.** Early feedback can catch design flaws while there is still time to revise.
 

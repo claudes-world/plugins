@@ -40,6 +40,10 @@ codex exec --skip-git-repo-check --sandbox <mode> -c approval_policy=never resum
 
 ## Wingman co-research
 
+The `operators:wingman` skill supports short multi-turn research dialog, per-exchange
+journaling, and the five prompting modes below. It moved from the Mindsets plugin
+to live alongside `wingman_ask` and `wingman_sessions`; enable Operators to use it.
+
 Fresh sessions use `gpt-6.2-astra` with `low` reasoning effort by default. `new.effort` still overrides effort. Resume calls continue
 the existing Codex session on its recorded model (`-m` is passed on resume
 because `codex exec resume` without it runs on the CLI config default); a record

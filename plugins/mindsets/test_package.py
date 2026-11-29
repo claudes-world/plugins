@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parent
-ENTRIES = ['skills/bakeoff/SKILL.md', 'skills/grill-me/SKILL.md', 'skills/mechanic/SKILL.md', 'skills/researcher/SKILL.md', 'skills/wingman/SKILL.md']
+ENTRIES = ['skills/bakeoff/SKILL.md', 'skills/grill-me/SKILL.md', 'skills/mechanic/SKILL.md', 'skills/researcher/SKILL.md']
 
 class InstalledContentTests(unittest.TestCase):
     def test_discoverable_entrypoints_and_local_references(self):
