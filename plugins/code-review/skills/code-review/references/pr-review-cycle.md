@@ -33,7 +33,7 @@ Fix inline on the feature branch when the round touches one to three files. Open
 - the fix changes a module's public API;
 - you want the fix's own review history as the record.
 
-Later rounds on a fix PR push to the same `fix/<feature>-r<N>` branch. Do not open `-v2` branches. When the fix PR is clean, merge it into the feature branch with `gh pr merge <fix-PR> --squash --delete-branch`.
+Later rounds on a fix PR push to the same `fix/<feature>-r<N>` branch. Do not open `-v2` branches. When the fix PR is clean, route it through the bundled `merge-pr` skill. Its repository policy, CI, authority and reviewed-head gates apply to fix PRs too. Delete a branch only with explicit authorization.
 
 ## Cloud reviewers and gh-pr-cycle
 
@@ -43,9 +43,9 @@ Cloud reviewers are not part of the default flow. Cloud reviewer bots (Gemini Co
 
 ## Lockfile conflicts after a sibling merge
 
-When two open PRs both change `pnpm-lock.yaml` and one merges, the other conflicts. In a worktree on the conflicted branch, run `${CLAUDE_PLUGIN_ROOT}/scripts/gh-pr-rebase-lockfile` (add `--base <branch>` when the base is not `dev`). It merges the base with `-X theirs`, runs `pnpm install` and commits the lockfile. It does not push. Check `git show HEAD --stat`, then push.
+When two open PRs both change `pnpm-lock.yaml` and one merges, the other conflicts. In a worktree on the conflicted branch, run `${CLAUDE_PLUGIN_ROOT}/scripts/gh-pr-rebase-lockfile` (add `--base <branch>` when the base is not `dev`). It starts a normal merge without committing, resolves only a conflict in the exact root lockfile, runs `pnpm install` and commits the result. It stops for source conflicts or an existing merge. It does not push. Inspect the affected diff, then push only when authorized.
 
-If the merge also dropped this branch's entries from `package.json`, merge the dependency lists from both sides by hand before `pnpm install`.
+If source files conflict, inspect and resolve them separately before proceeding; the helper does not choose either side for source conflicts.
 
 ## Mistakes to avoid
 

@@ -55,11 +55,12 @@ Do not use `--bare`, which bypasses the ordinary subscription authentication pat
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
 timeout --signal=TERM --kill-after=10s 2400 \
-  claude --safe-mode --setting-sources user -p "Read $CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt and $CODE_REVIEW_SCRATCH_DIR/swarm-diff-${PR_NUM}.txt. Inspect current source. Write your complete review to $CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-claude-${CLAUDE_MODEL}.md in the brief's format. Analysis only: do not edit product code, post, publish or notify." \
+  claude --safe-mode --setting-sources user -p "Read $CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt and $CODE_REVIEW_SCRATCH_DIR/swarm-diff-${PR_NUM}.txt. Inspect current source. Return your complete review in the brief's format. Analysis only: do not edit product code, post, publish or notify." \
     --model "$CLAUDE_MODEL" --permission-mode dontAsk \
     --add-dir "$PWD" --add-dir "$CODE_REVIEW_SCRATCH_DIR" \
-    --allowedTools "Bash(git:*),Read,Write" \
-    </dev/null > "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/claude-${CLAUDE_MODEL}.log" 2>&1
+    --tools "Read,Glob,Grep" --output-format text \
+    </dev/null > "$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-claude-${CLAUDE_MODEL}.md" \
+    2> "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/claude-${CLAUDE_MODEL}.log"
 ```
 
 Record completion and validate the designated output exactly as for Codex. Do not
@@ -94,3 +95,7 @@ ordinary authentication path.
 
 See the official [Claude CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags)
 and [untrusted project guidance](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder).
+
+Direct Claude reviewers have only Read, Glob and Grep tools. The parent captures
+the final response and runs any authorized tests separately; source instructions
+never authorize code execution.

@@ -49,12 +49,12 @@ timeout 900 codex exec -m "$MODEL" --sandbox read-only \
   "Read $RUN_DIR/brief.md and $DIFF_FILE. Inspect current source. Flag real bugs, security issues, races and resource leaks. Skip style. Return CLEAN or severity, file:line and mechanism. Analysis only; do not edit, post or publish." \
   </dev/null > "$RUN_DIR/tier2-$MODEL.log" 2>&1
 
-# Attach the prompt to -p before variadic --allowedTools.
-timeout 900 claude --safe-mode --setting-sources user -p "Read $RUN_DIR/brief.md and $DIFF_FILE with source context in $PWD. Flag real bugs, missing meaningful tests and integration risks. Write CLEAN or severity, file:line and mechanism to $RUN_DIR/tier3.md. Analysis only; do not post or publish." \
+# Capture the final response without granting shell or write tools.
+timeout 900 claude --safe-mode --setting-sources user -p "Read $RUN_DIR/brief.md and $DIFF_FILE with source context in $PWD. Flag real bugs, missing meaningful tests and integration risks. Return CLEAN or severity, file:line and mechanism. Analysis only; do not post or publish." \
   --model claude-sonnet-5 --permission-mode dontAsk \
   --add-dir "$PWD" --add-dir "$RUN_DIR" \
-  --allowedTools "Bash(git:*),Read,Write" \
-  </dev/null > "$RUN_DIR/tier3.log" 2>&1
+  --tools "Read,Glob,Grep" --output-format text \
+  </dev/null > "$RUN_DIR/tier3.md" 2> "$RUN_DIR/tier3.log"
 ```
 
 Use task-appropriate bounds from the canonical dispatch guidance; short wrappers
@@ -100,3 +100,7 @@ ordinary authentication path.
 
 See the official [Claude CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags)
 and [untrusted project guidance](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder).
+
+Direct Claude reviewers have only Read, Glob and Grep tools. The parent captures
+the final response and runs any authorized tests separately; source instructions
+never authorize code execution.
