@@ -126,9 +126,11 @@ Use the portable rubric above; create the run-specific rubric before dispatch.
 
 ### Step 2 — Generate shuffled per-reviewer briefs
 
-Each reviewer must see the contestants in a DIFFERENT order. Otherwise the first
-contestant gets disproportionate attention and the last gets reviewer fatigue —
-neutralizing that order-bias is the entire scientific point of the exercise.
+Balance contestant order across reviewers so no contestant always appears first
+or last. Use distinct permutations while available. If there are more reviewers
+than `N!` (for example two contestants and five reviewers), reuse permutations
+as evenly as possible; each ordering appears either floor(R/N!) or ceil(R/N!)
+times. Do not require an impossible number of distinct orders.
 
 Create the scratch tree first — Step 3's dispatch writes into all three:
 
@@ -141,7 +143,7 @@ Write one brief per reviewer, each parameterized by:
 | Parameter | Value | Notes |
 |---|---|---|
 | `reviewer` | Reviewer id from the lineup table above | Also names this reviewer's brief and output files |
-| `order` | A permutation of the contestant ids | Distinct per reviewer — no two reviewers share an ordering |
+| `order` | A permutation of the contestant ids | Distinct while possible; balanced reuse when R exceeds N! |
 | `rubric_path` | `$COMPARISON_RUN_DIR/briefs/_rubric.md` | Identical for every reviewer: one source of truth |
 | `brief_path` | `$COMPARISON_RUN_DIR/briefs/<reviewer>-brief.md` | What you write in this step |
 | `output_path` | `$COMPARISON_RUN_DIR/outputs/<reviewer>-review.md` | Where that reviewer writes its review |
@@ -151,9 +153,9 @@ Each brief contains: a POINTER to the rubric (never a copy of it), the contestan
 list in that reviewer's assigned order with each path and a one-line "who built
 this" description, the output path, and the time budget.
 
-Derive the orderings rather than transcribing a fixed table — with N contestants
-and R reviewers you need R distinct permutations, and any correct set works. Use
-the Write tool for the briefs; they are files, not heredocs.
+Derive balanced orderings rather than transcribing a fixed table. For two
+contestants, alternate AB and BA across the selected reviewers. Use the Write tool
+for the briefs; they are files, not heredocs.
 
 ### Step 3 — Fan out all reviewers in parallel
 
@@ -222,9 +224,11 @@ Poll pattern (every few minutes):
 ls -la "$COMPARISON_RUN_DIR"/outputs/
 ```
 
-Proceed to synthesis only after each selected process has completed successfully
-and its nonempty output identifies this run and the expected contestant heads.
-Mark failed or unfinished reviewers explicitly; never reuse a previous run's output.
+Synthesize the completed, nonempty outputs from this run and report failed or
+unfinished reviewers explicitly as partial coverage. The unique output path and
+retained per-reviewer brief bind each review to its expected contestant heads;
+embedding those identifiers in the response is useful but not a new input
+requirement. Never reuse a previous run's output or call partial coverage complete.
 
 ### Step 6 — Synthesize into a comparison dashboard
 

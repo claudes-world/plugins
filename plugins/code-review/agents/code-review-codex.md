@@ -28,10 +28,33 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    ## Review prompt
    <the literal prompt that will be piped to codex exec>
    ```
-3. **Run the Codex CLI** with the diff piped to stdin, **wrapped in an explicit `timeout`** sized to the task:
+3. **Run the Codex CLI** with an explicit task-sized timeout, a short pointer to
+   the exact staged diff, and complete output capture. Resolve the source worktree
+   to the recorded PR head; for pre-push, record the working diff hash as well as
+   HEAD. Allocate unique audit, response and log files under the configured scratch
+   directory. `MODEL`, `REVIEW_TIMEOUT`, `REVIEW_WORKTREE`, `REVIEW_PROMPT`,
+   `REVIEW_RESPONSE` and `REVIEW_LOG` are values resolved from the dispatch and
+   timeout table below.
    ```bash
-   timeout 300 bash -c 'cat /path/to/diff.txt | codex exec -m <model> --skip-git-repo-check "<review prompt>"' 2>&1 | tail -50
+   if timeout --signal=TERM --kill-after=10s "$REVIEW_TIMEOUT" \
+       codex exec --ephemeral -m "$MODEL" --sandbox read-only \
+       -c approval_policy=never -C "$REVIEW_WORKTREE" \
+       -o "$REVIEW_RESPONSE" "Read $REVIEW_PROMPT and its exact diff path. Inspect current source and return only your review. Analysis only; do not edit or post." \
+       </dev/null > "$REVIEW_LOG" 2>&1; then
+     REVIEW_STATUS=0
+   else
+     REVIEW_STATUS=$?
+   fi
+   if [ "$REVIEW_STATUS" -ne 0 ] || [ ! -s "$REVIEW_RESPONSE" ]; then
+     echo "Reviewer failed or produced no complete response; do not mark CLEAN."
+     exit 1
+   fi
    ```
+
+   Preserve the complete response separately from the CLI log and append it to the
+   audit file. Never pipe through `tail` to obtain the review: it truncates findings
+   and masks upstream failure. On failure, report the exit status and only a scoped
+   diagnostic excerpt. The parent owns retry and synthesis decisions.
 
    `<model>` is the model the dispatch prompt names; when it names none, use
    `gpt-6.1-sol`. Always pass `-m` explicitly — never inherit the CLI config default.
@@ -145,7 +168,7 @@ The orchestrator could just call `codex exec` directly inline, but packaging it 
 
 - Always pass `-m <model>` explicitly; the default when the dispatch names none is
   `gpt-6.1-sol`. Effort still comes from config.
-- `--skip-git-repo-check` is required for diff piping (no git repo context needed)
+- `--skip-git-repo-check` is required only when dispatching outside a Git worktree
 - Stdin is appended to the prompt as `<stdin>` block
 - `--full-auto` flag exists for read+write tasks but for code review just pipe the diff
 

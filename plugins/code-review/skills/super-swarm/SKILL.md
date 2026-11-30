@@ -126,24 +126,42 @@ A full-lineup run below is always the heavy tier on the Codex leg.
 
 ### Step 2 — Pre-flight (before dispatching any model)
 
+Resolve the repository and PR, then allocate a fresh run directory under the
+configured cache. Narrow the existing `CODE_REVIEW_SCRATCH_DIR` setting to that run
+and export it so every canonical dispatch inherits the same isolated inputs.
+Repository, PR and round metadata are recorded in the run's `meta.json`.
+
 ```bash
 PR_NUM=<N>
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
+HEAD_SHA=$(gh pr view "$PR_NUM" --json headRefOid -q .headRefOid)
+mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
+RUN_DIR=$(mktemp -d "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-${PR_NUM}-${HEAD_SHA}.XXXXXX")
+export CODE_REVIEW_SCRATCH_DIR="$RUN_DIR"
 
-# 2a. CRITICAL — purge stale review files for this PR number first.
-# Confirmed failure mode: codex read STALE prior-round review files via its
-# own Read tool and reviewed THAT content instead of the current diff.
-# rm -f is step 1, not optional.
-rm -f docs/reviews/pr${PR_NUM}-*.md docs/reviews/pr${PR_NUM}-*.err docs/reviews/pr${PR_NUM}-*.log 2>/dev/null
-rm -f "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-{diff,meta,prompt}-${PR_NUM}.* 2>/dev/null
-rm -rf "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs 2>/dev/null
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs docs/reviews
+# Inspect the exact PR revision without switching or resetting the caller's tree.
+git fetch origin "pull/$PR_NUM/head"
+git worktree add --detach "$RUN_DIR/source" "$HEAD_SHA"
+cd "$RUN_DIR/source"
+test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+mkdir -p "$RUN_DIR/swarm-pr${PR_NUM}-logs" docs/reviews
 
-# 2b. Verify PR shape, observe CI and inspect unresolved must-fix comments
 gh pr view "$PR_NUM" --json baseRefName,headRefName,title,state,mergeable,headRefOid
-gh pr checks "$PR_NUM" || true  # Record state; CI is not a review prerequisite.
+gh pr checks "$PR_NUM" || true  # Record CI; it is not a review prerequisite.
 gh api "repos/$REPO/pulls/$PR_NUM/comments" --jq '.[] | {user: .user.login, path, line, body: .body[:200]}'
 ```
+
+The `origin` used for the PR fetch must correspond to the resolved repository;
+otherwise fetch its explicit remote URL. Verify both source and the staged diff
+belong to the recorded PR head. If the head moves during staging, refresh metadata
+and restage before dispatch. Every reviewer runs in the isolated source worktree.
+
+**Stale-file exclusion is mandatory.** The private workflow's stale-file purge is
+implemented by a new directory and worktree per round: no reviewer can see an old
+round's reviews or overwrite another repository's same-numbered PR inputs. Do not
+purge a shared PR-number directory or delete another running batch's artifacts.
+Retain the run metadata and source association for the audit trail; clean up only
+this run's worktree after its processes have finished, following repository policy.
 
 Block review on merge conflicts or an unresolved human/bot must-fix comment.
 CI is a merge gate, not a review prerequisite: start review in parallel with CI.
@@ -309,7 +327,7 @@ comes from the consuming repository and the operator, never from this skill.
 - Running the full swarm on every fix-round — that's `swarm-review`'s job. Full swarm
   is the final gate, run once per cycle (plus re-runs if it found MUST FIX).
 - Trusting a single model's "CLEAN" when others in the same round flag HIGH.
-- Skipping the Step 2 stale-file purge — poisons codex reviewers with prior-round
+- Skipping the Step 2 stale-file exclusion — poisons codex reviewers with prior-round
   content (confirmed failure mode).
 - Treating a 0-byte review file as "no findings" instead of a dispatch failure.
 - Defaulting disagreement resolution to "trust opus" or "trust codex" by identity.

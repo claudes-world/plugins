@@ -26,7 +26,9 @@ Do not maintain another model lineup in this agent.
 
 1. Receive the repository, PR, current head, round, full/duo choice and optional
    `--architecture` request. Stage exact file pointers under
-   `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}`. Exclude stale prior-round
+   a unique run under `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}`
+   using the canonical preflight; run reviewers in its source worktree at the
+   recorded PR head. Exclude stale prior-round
    outputs using the canonical preflight; never treat an old artifact as new.
 2. Observe CI and unresolved findings for the head. CI is a merge gate, not a review
    prerequisite. Run independent reviewer calls concurrently, with at most 600
