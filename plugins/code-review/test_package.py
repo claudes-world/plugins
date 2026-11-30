@@ -22,6 +22,10 @@ class InstalledPackageTests(unittest.TestCase):
                 frontmatter = text.split("---", 2)[1]
                 self.assertRegex(frontmatter, r"(?m)^name: .+")
                 self.assertRegex(frontmatter, r"(?m)^description: .+")
+                description = next(line.split(": ", 1)[1] for line in frontmatter.splitlines()
+                                   if line.startswith("description: "))
+                if description.startswith('"'):
+                    self.assertIsInstance(json.loads(description), str)
                 self.assertIn(BANNER, text)
 
     def test_no_host_paths_private_identity_or_ruling_provenance(self):

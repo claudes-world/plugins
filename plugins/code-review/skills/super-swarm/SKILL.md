@@ -1,6 +1,6 @@
 ---
 name: super-swarm
-description: "MUST use whenever the user says \"swarm\", \"swarm review\", \"super-swarm\", \"super swarm\", \"super swarm review\", \"full model review\", \"multi-model review\", or \"final gate review\" — ANY request to review a PR with our multi-model process, even if specialists already passed. Also use for "super swarm plus architecture", "super-swarm plus architecture", or "architecture super swarm", adding the opt-in architecture directive. Covers both depths: the lighter per-fix-round swarm-review and the cross-family super-swarm final gate."
+description: "Use whenever the user asks for swarm, swarm review, super-swarm, super swarm, full model review, multi-model review or final gate review of a PR. For super swarm plus architecture, super-swarm plus architecture or architecture super swarm, append the opt-in architecture directive to every reviewer. Covers local iteration and the cross-family final review gate."
 user_invocable: true
 argument-hint: "<PR number> [--full|--duo] [--reason <text>] [--architecture]"
 ---
