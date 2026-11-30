@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-CORE = frozenset({'changelog', 'docs-researcher', 'image-gen', 'interaction-craft', 'mindsets', 'operators',
+CORE = frozenset({'code-review', 'changelog', 'docs-researcher', 'image-gen', 'interaction-craft', 'mindsets', 'operators',
                   'test-audit', 'vnc-computer'})
 METADATA = frozenset({'README.md', 'CONTRIBUTING.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '.gitignore',
                      '.claude-plugin/marketplace.json', 'tests/check_public.py',

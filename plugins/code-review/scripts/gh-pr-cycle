@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# gh-pr-cycle: DEPRECATED. Cloud reviewers are not part of the default flow.
+# Kept for the rare final check that needs fresh cloud reviews.
+#
+# Closes an open PR and opens a new PR on the same branch, so cloud
+# reviewer bots that only run on pull_request.opened (Gemini Code Assist,
+# Copilot auto-review) review the current head.
+#
+# Usage:
+#   gh-pr-cycle <PR_NUMBER>            # new PR keeps the title and body
+#   gh-pr-cycle <PR_NUMBER> "title"    # override the new PR's title
+#   gh-pr-cycle --help
+#
+# Steps:
+#   1. Reads the PR's title, body, base and head branch with gh.
+#   2. Closes the PR with a short comment.
+#   3. Opens a new PR on the same branch with the same title, body and base.
+#   4. Prints the new PR URL.
+#
+# Cloud reviewers have quotas. Use this only as a final check, never per
+# fix round. With gh v2.88 or later, `gh pr edit <N> --add-reviewer @copilot`
+# requests a Copilot review without closing the PR.
+
+set -euo pipefail
+
+show_help() {
+  sed -n '2,/^$/p' "$0" | sed 's/^# \?//'
+  exit 0
+}
+
+if [ $# -eq 0 ] || [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
+  show_help
+fi
+
+PR_NUMBER="$1"
+TITLE_OVERRIDE="${2:-}"
+
+if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+  echo "error: PR number must be numeric, got: $PR_NUMBER" >&2
+  exit 2
+fi
+
+# Check that gh is authenticated and the PR exists.
+if ! gh pr view "$PR_NUMBER" --json number >/dev/null 2>&1; then
+  echo "error: PR #$PR_NUMBER not found in current repo, or gh not authenticated" >&2
+  exit 3
+fi
+
+# Capture the existing PR metadata.
+read_pr() {
+  gh pr view "$PR_NUMBER" --json "$1" --jq ".$1"
+}
+
+EXISTING_TITLE=$(read_pr title)
+EXISTING_BODY=$(read_pr body)
+EXISTING_BASE=$(read_pr baseRefName)
+EXISTING_HEAD=$(read_pr headRefName)
+EXISTING_STATE=$(read_pr state)
+
+if [ "$EXISTING_STATE" != "OPEN" ]; then
+  echo "error: PR #$PR_NUMBER is not OPEN (state: $EXISTING_STATE)" >&2
+  exit 4
+fi
+
+# Pick the title for the new PR.
+if [ -n "$TITLE_OVERRIDE" ]; then
+  NEW_TITLE="$TITLE_OVERRIDE"
+else
+  NEW_TITLE="$EXISTING_TITLE"
+fi
+
+echo "Cycling PR #${PR_NUMBER}:"
+echo "  branch: ${EXISTING_HEAD} -> ${EXISTING_BASE}"
+echo "  title:  ${NEW_TITLE}"
+echo
+
+# Close the existing PR.
+gh pr close "$PR_NUMBER" --comment "Cycled via \`gh-pr-cycle\` to retrigger cloud reviewer bots (Gemini Code Assist + Copilot only fire on PR open events). Reopening immediately on the same branch."
+
+# Open a new PR on the same branch with the same body.
+NEW_PR_URL=$(gh pr create \
+  --base "$EXISTING_BASE" \
+  --head "$EXISTING_HEAD" \
+  --title "$NEW_TITLE" \
+  --body "$EXISTING_BODY")
+
+echo
+echo "Cycled: PR #${PR_NUMBER} -> ${NEW_PR_URL}"

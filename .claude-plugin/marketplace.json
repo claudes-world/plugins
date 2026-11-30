@@ -156,6 +156,24 @@
         "mcp"
       ],
       "source": "./plugins/vnc-computer"
+    },
+    {
+      "name": "code-review",
+      "version": "1.0.0",
+      "description": "Portable pull-request review skills, cross-family swarm reviews, inline findings, branch comparison and repository-aware merge gates.",
+      "author": {
+        "name": "Claude's World"
+      },
+      "keywords": [
+        "code-review",
+        "swarm",
+        "multi-model",
+        "merge",
+        "pull-request",
+        "reviewers"
+      ],
+      "license": "MIT",
+      "source": "./plugins/code-review"
     }
   ]
 }
