@@ -34,7 +34,7 @@ product-code write access.
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
 timeout --signal=TERM --kill-after=10s 2400 \
-  codex exec --ephemeral --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+  codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
     -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
     -o "$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-codex-${MODEL}.md" \
     "Read $CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt and $CODE_REVIEW_SCRATCH_DIR/swarm-diff-${PR_NUM}.txt. Inspect current source at the recorded head. Return your complete review in the brief's format. Analysis only: do not edit, post, publish or notify." \

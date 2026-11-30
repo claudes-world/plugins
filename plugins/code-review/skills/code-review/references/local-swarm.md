@@ -64,7 +64,7 @@ The shared brief gives the absolute `REVIEW_WORKTREE` path to all tiers.
 
 ```bash
 # One independent call per selected Codex model; MODEL is chosen above.
-timeout 900 codex exec --ephemeral --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+timeout 900 codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
   -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
   -o "$RUN_DIR/tier2-$MODEL.md" \
   "Read $RUN_DIR/brief.md and $DIFF_FILE. Inspect current source. Flag real bugs, security issues, races and resource leaks. Skip style. Return CLEAN or severity, file:line and mechanism. Analysis only; do not edit, post or publish." \

@@ -40,7 +40,7 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    timeout table below.
    ```bash
    if timeout --signal=TERM --kill-after=10s "$REVIEW_TIMEOUT" \
-       codex exec --ephemeral --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+       codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
        -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
        -o "$REVIEW_RESPONSE" "Read $REVIEW_PROMPT and its exact diff path. Inspect current source and return only your review. Analysis only; do not edit or post." \
        </dev/null > "$REVIEW_LOG" 2>&1; then

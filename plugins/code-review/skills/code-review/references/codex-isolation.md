@@ -53,8 +53,9 @@ assert all(not server["enabled"] for server in json.load(sys.stdin)), "External 
 fi
 ```
 
-Pass `--ignore-rules "${CODEX_REVIEW_ARGS[@]}"` to `codex exec`, with read-only sandbox,
-approval policy `never`, and `-C "$CODEX_REVIEW_CWD"`. The staged brief names the
+Pass `--skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}"` to `codex exec`, with read-only sandbox,
+approval policy `never`, and `-C "$CODEX_REVIEW_CWD"`. The skip flag permits
+this deliberately neutral, non-repository runner without trusting a contestant. The staged brief names the
 absolute source snapshot paths. The trusted user configuration retains subscription authentication and transport
 definitions while invocation overrides disable its external tools and hooks.
 Project discovery is avoided by the neutral working directory, and automatic
