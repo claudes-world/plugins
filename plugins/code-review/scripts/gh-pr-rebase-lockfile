@@ -81,6 +81,12 @@ if [ "$BRANCH" = "$BASE" ]; then
   exit 5
 fi
 
+# Do not mistake an earlier merge's conflicts for this invocation's merge.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  echo "error: an existing merge is in progress; finish or abort it first." >&2
+  exit 10
+fi
+
 # Allow only the exact root lockfile; similar names are unrelated changes.
 DIRTY_OTHER=false
 while IFS= read -r -d '' STATUS_ENTRY; do

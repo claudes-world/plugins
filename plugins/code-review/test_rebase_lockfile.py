@@ -73,6 +73,24 @@ class LockfileMergeTests(unittest.TestCase):
             self.assertEqual(self.git(work, 'rev-parse', 'HEAD'), before)
             self.assertIn('pnpm-lock.yaml.notes', self.git(work, 'diff', '--cached', '--name-only'))
 
+    def test_preexisting_merge_is_not_resolved_or_committed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work, env = self.prepare(temp)
+            self.git(work, 'checkout', '-qb', 'unrelated', 'dev')
+            (work / 'pnpm-lock.yaml').write_text('unrelated lock\n')
+            self.commit(work, 'Unrelated state')
+            unrelated = self.git(work, 'rev-parse', 'HEAD')
+            self.git(work, 'checkout', '-q', 'feature')
+            merge = subprocess.run(['git', 'merge', '--no-commit', 'unrelated'], cwd=work,
+                                   capture_output=True, text=True)
+            self.assertNotEqual(merge.returncode, 0)
+            before = self.git(work, 'rev-parse', 'HEAD')
+            result = subprocess.run([str(SCRIPT)], cwd=work, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 10, result.stdout + result.stderr)
+            self.assertEqual(self.git(work, 'rev-parse', 'HEAD'), before)
+            self.assertEqual(self.git(work, 'rev-parse', 'MERGE_HEAD'), unrelated)
+            self.assertEqual(self.git(work, 'diff', '--name-only', '--diff-filter=U'), 'pnpm-lock.yaml')
+
     def test_nonconflicting_merge_commits_both_parents(self):
         with tempfile.TemporaryDirectory() as temp:
             work, env = self.prepare(temp, lock_conflict=False)

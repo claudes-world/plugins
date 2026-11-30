@@ -1,155 +1,82 @@
-# super-swarm dispatch commands — exact invocations per family
+# Super-swarm dispatch commands
 
-All verbatim from validated memories, cross-checked against live binaries
-(`codex --version` → `codex-cli 0.142.5`). Do not invent flags. Every failure mode below was
-reproduced at least once in this project's history; the fix beside it is the
-validated one, not a guess.
+Read the canonical `SKILL.md` before dispatch. It resolves the exact PR head and
+source worktree, allocates a unique run, and exports `CODE_REVIEW_SCRATCH_DIR` to
+that run. All recipes below inherit that setting. Stage the shared prompt and diff
+once, and give every selected reviewer those exact paths. Do not pipe a large diff
+through stdin or reconstruct flags from old review logs.
 
-**Gemini/agy is not a family in this lineup.** Keep it out of every review path,
-swarm-review and super-swarm alike: running out of Antigravity quota mid-review
-produced half-completed reviews. Reserve Antigravity/Gemini Flash for fast parsing
-tasks (e.g., the heteronym pass). It is never dispatched here, so this file has no
-429/quota-wait handling for it.
-
-## Family 1 — Codex (own CLI, direct)
-
-**Sandbox recipe (current; use it instead of the older
-`--sandbox read-only --skip-git-repo-check` pattern below):**
-
-```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews
-timeout --signal=TERM --kill-after=10s 2400 codex exec -s workspace-write -c approval_policy=never \
-    --add-dir "$PWD" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --add-dir "$PWD/.git" \
-    -C "$PWD" \
-    "Read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt for the review brief, then read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-diff-${PR_NUM}.txt for the diff. Write your full review to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/reviews/pr${PR_NUM}-codereview-codex-<model>.md per the format in the brief. Use parallel tool calls aggressively. Be terse." \
-    -m <model> \
-  </dev/null > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/codex-<model>.log \
-  2> "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/codex-<model>.err
-```
-
-- `-s workspace-write` + `--add-dir` is the ONLY combination that lets codex both
-  read the repo/scratch files AND write the review file directly, avoiding the
-  stdout-harvest dance. `--sandbox read-only` (the older pattern) blocks the write —
-  codex dumps the review to stdout instead (recoverable, see Harvest below, but
-  avoid needing to).
-- `-C "$PWD"` matters if the repo is a **worktree**: a worktree's `.git` is a file
-  pointing at `<main-repo>/.git/worktrees/<name>/`, which is outside codex's default
-  writable roots. For a *review* dispatch (no commit needed) this mostly doesn't
-  bite, but if a fix-round dispatch needs `git commit`, do NOT let codex commit —
-  have it write files + list paths, then the orchestrator commits (Pattern B,
-  [worktree git metadata](../../../references/review-notes.md#worktree-git-metadata)). Codex's own git-object DB writes land
-  outside the worktree's real gitdir even with `--add-dir`.
-- Needs network (e.g. `gh` calls inside the review)? Use
-  `-c sandbox_workspace_write.network_access=true` at dispatch — `workspace-write`
-  blocks outbound network by default (DNS resolution fails silently as a connect
-  error, not an auth error) and **codex's sandbox mode is sticky across `resume`** —
-  set it right the first time.
-
-**⚠️ `--skip-git-repo-check` is NOT a codex flag** — it's a `pnpm` flag that keeps
-getting copy-pasted into codex invocations by subagents. Codex 0.128 silently
-ignored it; behavior on 0.142.5 unverified — don't pass it either way.
-
-**Model names (verified against codex 0.128.0; codex has since moved 0.128.0 →
-0.142.5; re-verify before first live dispatch on a new codex version, e.g.
-`codex exec -m <name> "2+2"` as a 1-token smoke test):**
-- ✅ `gpt-5.5` — bare version string, no suffix.
-- ❌ `gpt-5.4` — **not available on this ChatGPT account**. Do not dispatch it;
-  drop it from the lineup rather than retrying.
-- ✅ `gpt-5.6-sol`, `gpt-5.6-terra` — the 5.6 generation ships as two named variants; both passed a live smoke test (`codex exec -m gpt-5.6-sol "..."` answered). Note the 5.6 names DO carry a suffix, unlike 5.4/5.5.
-- ✅ `gpt-6.1-sol`, `gpt-6-astra` — GPT-6 variants. `gpt-6.1-sol` passed a live smoke
-  test on codex-cli 0.159.2 from an isolated scratch folder
-  (`codex exec --skip-git-repo-check -m gpt-6.1-sol "reply with the single word ok" </dev/null` → `ok`).
-- ❌ `gpt-6-sol` — retired; use `gpt-6.1-sol`.
-- ❌ `gpt-5.5-codex` / `gpt-5.4-codex` — rejected, auth error (ChatGPT-account auth).
-- ❌ `gpt-5.5-pro` — different product, rejected.
-**Codex review tiers — this file is the lineup authority.** The orchestrator chooses the tier by diff size and risk. Each model is a
-separate reviewer: one dispatch of the invocation above per model, each writing its
-own `codereview-codex-<model>.md`.
+## Lineup
 
 | Tier | Codex reviewers |
 |---|---|
-| Small | `gpt-6.1-sol` |
+| Small / duo | `gpt-6.1-sol` |
 | Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-| Heavy / risky, and every full super-swarm | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol` |
+| Heavy / full | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol` |
 
-`gpt-5.5` and `gpt-5.6-terra` are no longer in any review tier. Always pass `-m`;
-the host config default (`gpt-6.1-sol`) must not stand in for a named reviewer.
+Each selected model is an independent reviewer. Every cross-family full or duo
+run also includes at least one Claude reviewer. Additional Claude models are
+optional; the required family cannot be dropped for quota or availability. Report
+incomplete coverage if a required family is unavailable. Gemini/agy is reserved
+for parsing and is not dispatched for reviews. Use the user's existing authorized
+subscriptions and inspect current CLI help and account entitlement when needed;
+model names in old artifacts are not an availability guarantee.
 
-**Harvest from stdout if `--sandbox read-only` was used anyway (or codex still
-declines the write):**
+## Codex: capture the final response separately
 
-```bash
-awk '/^```(md|markdown)$/{f=1;next} /^```$/{f=0} f' \
-  "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/codex-<model>.log \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews/pr${PR_NUM}-codereview-codex-<model>.md
-```
-
-(Match the code-fence, not an older header/`tokens used` range — codex's exact
-chrome format has changed at least once already.)
-
-## Family 2 — direct `claude -p` (Sonnet / Opus)
-
-Every full or duo cross-family lineup includes at least one Claude reviewer beside
-the selected Codex reviewers. Use the user's authorized subscription. Additional
-Claude models are optional; the mandatory Claude family cannot be dropped to save
-quota. If it is unavailable, report incomplete coverage rather than CLEAN.
-
-**Current recipe. Do not use `--allow-dangerously-skip-permissions`: it does NOT
-activate a permission bypass on this box, it only adds a mode to the interactive
-cycle.**
-
-**The prompt must attach directly to `-p`, before `--allowedTools` —
-`--allowedTools` is variadic and swallows a
-trailing positional prompt, silently turning the review into a no-op dispatch
-with no instructions at all.**
+Set `MODEL` to the explicitly selected model. Run from the isolated source worktree
+at the recorded PR head. Native `-o` captures the final assistant response outside
+the model's tool sandbox, so read-only source inspection does not require granting
+product-code write access.
 
 ```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews
-timeout --signal=TERM --kill-after=10s 2400 claude -p "Read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt for the review brief, then read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-diff-${PR_NUM}.txt for the diff. Write your full review to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/reviews/pr${PR_NUM}-codereview-claude-<model>.md per the format in the brief. Use parallel tool calls and the Task tool aggressively. Be terse." \
-    --model <model> --permission-mode dontAsk \
-    --add-dir "$PWD" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" \
-    --allowedTools "Bash(git:*),Write,Read" \
-  </dev/null > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/claude-<model>.log \
-  2> "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/claude-<model>.err
+mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
+timeout --signal=TERM --kill-after=10s 2400 \
+  codex exec --ephemeral -m "$MODEL" --sandbox read-only \
+    -c approval_policy=never -C "$PWD" \
+    -o "$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-codex-${MODEL}.md" \
+    "Read $CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt and $CODE_REVIEW_SCRATCH_DIR/swarm-diff-${PR_NUM}.txt. Inspect current source at the recorded head. Return your complete review in the brief's format. Analysis only: do not edit, post, publish or notify." \
+    </dev/null > "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/codex-${MODEL}.log" 2>&1
 ```
 
-- `<model>` — use whatever the fleet's current non-Opus default is (Sonnet 5, per
-  this session) for the cheapest useful cross-check, or an Opus model id if quota
-  allows and the extra depth is worth it.
-- **Never use `--bare`** — it skips the OAuth keychain, producing "Not logged in."
-- Opus via `claude -p` has been seen ending with "Please approve the Write tool..."
-  instead of writing the file (Opus 4.6 was more cautious than 4.7 about
-  auto-approving Write even under skip-permissions flags). If that recurs under the
-  `dontAsk` recipe above, harvest from the log the same way as codex (match the
-  review's own header/fence, not a hardcoded string — codex's fence format doesn't
-  necessarily match Claude's).
+The parent records the process exit status. A successful exit and nonempty assigned
+response are both necessary for a completed leg. Never harvest arbitrary Markdown
+fences or headers from the tool log: they can contain repository input, intermediate
+messages or a partial answer rather than the final review. A missing response is
+failed coverage, even if the log contains text.
 
-## General dispatch hygiene (all families)
+## Claude: explicit noninteractive permissions
 
-- **`fork_turns` on every `spawn_agent` dispatch.** When calling `spawn_agent`, set
-  `fork_turns: "none"` and hand the child a written handoff (brief file path plus the
-  exact task). Omitted `fork_turns` means "all": the child re-sends the whole parent
-  context, uncached, on every turn. Fork only when you literally want two parallel tasks
-  that each need the current context.
-- **All dispatches in ONE orchestrator message**, each `Bash` call with
-  `run_in_background: true`. Sequential dispatch wastes 30+ minutes of wall clock
-  for nothing.
-- **Never wrap any of these CLIs in a subagent wrapper for the dispatch itself** —
-  a `Monitor`/subagent wrapper around a long-running codex/claude call has
-  been observed abandoning mid-dispatch. Dispatch directly via `Bash`
-  `run_in_background: true` from the orchestrating session.
-- **Always pipe stderr to a `.err` file.** Dead reviewers need forensics; don't rely
-  on a CLI's own error surfacing.
-- **`wc -c` every output file before treating it as a review** — see SKILL.md Step 5.
+Set `CLAUDE_MODEL` to the selected Sonnet or Opus model. Attach the prompt directly
+to `-p` before variadic tool options. `--allow-dangerously-skip-permissions` does
+not activate bypass mode; use `--permission-mode dontAsk` with the explicit tools.
+Do not use `--bare`, which bypasses the ordinary subscription authentication path.
 
-## Batch deadline
+```bash
+mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
+timeout --signal=TERM --kill-after=10s 2400 \
+  claude -p "Read $CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt and $CODE_REVIEW_SCRATCH_DIR/swarm-diff-${PR_NUM}.txt. Inspect current source. Write your complete review to $CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-claude-${CLAUDE_MODEL}.md in the brief's format. Analysis only: do not edit product code, post, publish or notify." \
+    --model "$CLAUDE_MODEL" --permission-mode dontAsk \
+    --add-dir "$PWD" --add-dir "$CODE_REVIEW_SCRATCH_DIR" \
+    --allowedTools "Bash(git:*),Read,Write" \
+    </dev/null > "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/claude-${CLAUDE_MODEL}.log" 2>&1
+```
 
-The orchestrator tracks the complete batch, including retries, with a 2700-second
-(45-minute) overall deadline. A direct reviewer has at most 2400 seconds (40 minutes).
-Terminate unfinished process groups and mark those legs failed when either bound
-expires. Short subagent wrappers keep their stricter 600-second bound. A timed-out
-or missing required leg produces a partial synthesis and blocks a CLEAN verdict.
+Record completion and validate the designated output exactly as for Codex. Do not
+reinterpret a permission denial, nonzero exit or empty file as CLEAN. The caller
+owns any bounded retry and reports incomplete coverage if it cannot complete.
 
-Raw outputs must be unique to the current run. Record process completion and exit
-status, then verify the assigned output before copying it into `docs/reviews`.
-A nonempty file already committed at the PR head is never a dispatch result.
+## Scheduling and evidence
+
+- Launch independent reviewers concurrently from the orchestrator. Long reviews
+  run directly from its own turn; short wrapper agents keep their 600-second cap.
+- Set `fork_turns: "none"` with a narrow written brief for child-agent dispatch.
+- Bound a direct reviewer to 2400 seconds (40 minutes), and the entire batch,
+  including retries, to 2700 seconds (45 minutes). Track process groups and stop
+  unfinished processes and children at the deadline. Mark them failed.
+- Synthesize only completed current-run outputs. Copy validated reviews into
+  `docs/reviews` for durable evidence after checking exit status and nonempty
+  response. A committed review from an earlier run is never dispatch output.
+- Preserve raw responses, source head, diff hash and per-model status. Inspect only
+  scoped diagnostics for failures, never treat a successful process exit alone as
+  proof of review completion, and never call partial required coverage CLEAN.

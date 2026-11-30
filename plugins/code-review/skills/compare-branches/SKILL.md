@@ -41,7 +41,6 @@ comparison. Always pass `-m`.
 | 3 | `gpt-6.1-sol` | `codex exec -m gpt-6.1-sol ...` | Every tier. MUST pin `-m` on the other rows: the config.toml default is `gpt-6.1-sol`; unpinned = duplicate gpt-6.1-sol reviewer. |
 | 4 | `claude-opus-4-6` | `claude --print --dangerously-skip-permissions --model claude-opus-4-6 ...` | Works |
 | 5 | `claude-opus-4-7` | `claude --print --dangerously-skip-permissions --model claude-opus-4-7 ...` | Works |
-| 6 | `gemini-3.1-pro` | `agy --model "Gemini 3.1 Pro (High)" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --sandbox --dangerously-skip-permissions -p ...` | Works (Antigravity subscription via agy). `--sandbox` blocks publish side-effects, still writes review files. |
 | 7 (sub) | `claude-sonnet-4-6` | `claude --print --dangerously-skip-permissions --model claude-sonnet-4-6 ...` | Substitute if a Codex reviewer errors |
 
 ## Flag-order rules (CRITICAL — common mistakes the skill exists to prevent)
@@ -77,17 +76,11 @@ claude --print --dangerously-skip-permissions --model <MODEL> "<PROMPT>"
 - `--model` accepts `claude-opus-4-6`, `claude-opus-4-7`, `claude-sonnet-4-6`, etc.
 - Output goes to stdout — capture with `> log.log`
 
-### agy -p
+### Review families
 
-```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
-agy --model "<MODEL>" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --dangerously-skip-permissions -p "<PROMPT>"
-```
-
-- `<MODEL>` is the friendly name, e.g. `"Gemini 3.1 Pro (High)"` or `"Gemini 3.5 Flash (High)"`
-- `--dangerously-skip-permissions` auto-confirms tool use (agy's equivalent of skip-permissions)
-- `--add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"` so agy can read/write the staged scratch files
-- Slower start than codex/claude but produces detailed output
+Use Codex and Claude for comparisons. Gemini/agy is reserved for parsing and is
+not a comparison reviewer. Report unavailable selected reviewers as incomplete
+coverage rather than silently substituting a forbidden family.
 
 ---
 
@@ -190,9 +183,7 @@ nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --
 nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-7 "$(make_prompt opus-4.7)" \
   > "$COMPARISON_RUN_DIR"/logs/opus-4.7.log 2>&1 &
 
-# Gemini 3.1 Pro (via agy / Antigravity); --sandbox blocks publish side-effects
-nohup agy --model "Gemini 3.1 Pro (High)" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --sandbox --dangerously-skip-permissions -p "$(make_prompt gemini-3.1-pro)" \
-  > "$COMPARISON_RUN_DIR"/logs/gemini-3.1-pro.log 2>&1 &
+
 ```
 
 Note: the `make_prompt` shell function uses `printf` (not heredoc, not `cat <<EOF`). This is intentional. The PROMPT TEXT is short and references file paths — the briefs themselves live in files. This is the pattern that works under `nohup ... &` background dispatch.
@@ -201,9 +192,9 @@ Note: the `make_prompt` shell function uses `printf` (not heredoc, not `cat <<EO
 
 ```bash
 sleep 5
-ps -ef | grep -cE "claude --print|codex exec|agy --model"  # should be ≥ N reviewers (some have child procs)
+ps -ef | grep -cE "claude --print|codex exec"  # should be ≥ N reviewers (some have child procs)
 
-for r in codex-gpt-6-astra codex-gpt-5.6-sol codex-gpt-6.1-sol opus-4.6 opus-4.7 gemini-3.1-pro; do
+for r in codex-gpt-6-astra codex-gpt-5.6-sol codex-gpt-6.1-sol opus-4.6 opus-4.7; do
   size=$(wc -c < "$COMPARISON_RUN_DIR"/logs/$r.log 2>/dev/null || echo 0)
   echo "$r: $size bytes"
 done
@@ -232,7 +223,12 @@ requirement. Never reuse a previous run's output or call partial coverage comple
 
 ### Step 6 — Synthesize into a comparison dashboard
 
-Use the `html-plan` skill to produce the synthesis. The dashboard should include:
+Produce the synthesis as standalone HTML with embedded CSS using local file writes.
+No additional skill or service is required. If an `html-plan` skill is installed,
+it is an optional formatting aid; otherwise write ordinary semantic HTML with
+headings, tables and ranked cards. Escape reviewer text before inserting it into
+HTML, label incomplete coverage, and link the retained evidence. The dashboard
+should include:
 
 - Podium / ranked cards (gold / silver / bronze styling)
 - Cross-reviewer rank matrix (rows = contestants, columns = reviewers, cells = rank 1-N)
@@ -301,7 +297,7 @@ When writing the rubric (Step 1), explicitly tell reviewers:
 
 ## Companion skills
 
-- `html-plan` — use this to format the synthesis dashboard. Make the dashboard HTML, not markdown.
+- `html-plan` — optional formatting aid when installed; the local HTML recipe above works without it.
 - `code-review` (final-gate session) — the canonical 6-model PR-review skill that this comparison skill is modeled on. Re-read its lineup table for the latest verified CLI invocations.
 - `codex-implement` — for codex dispatch patterns when reviewers need to be steered through multi-stage work. Reviews here are single-shot, but the flag rules apply.
 - `code-review` (local session) — the cheaper 3-tier local swarm (Claude subagent + codex at the tier the orchestrator picks + Claude Sonnet 5 headless). Use when you only need a quick second opinion, not a 6-model comparison. (agy/Gemini is not part of this local swarm. Reserve it for fast parsing tasks, never reviews.)
