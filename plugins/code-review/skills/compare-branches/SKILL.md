@@ -22,10 +22,10 @@ This skill is the canonical reference for cross-branch comparison. It includes t
 
 ## Outputs
 
-- `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/briefs/_rubric.md` — the rubric (you write this; one per comparison)
-- `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/briefs/<reviewer>-brief.md` — per-reviewer dispatch brief with shuffled contestant order
-- `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/outputs/<reviewer>-review.md` — each reviewer's review
-- `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/<date>-comparison-dashboard.html` — synthesized cross-reviewer dashboard (use the `html-plan` skill to format)
+- `$COMPARISON_RUN_DIR/briefs/_rubric.md` — the rubric (you write this; one per comparison)
+- `$COMPARISON_RUN_DIR/briefs/<reviewer>-brief.md` — per-reviewer dispatch brief with shuffled contestant order
+- `$COMPARISON_RUN_DIR/outputs/<reviewer>-review.md` — each reviewer's review
+- `$COMPARISON_RUN_DIR/<date>-comparison-dashboard.html` — synthesized cross-reviewer dashboard (use the `html-plan` skill to format)
 
 ## Reviewer lineup
 
@@ -93,12 +93,25 @@ agy --model "<MODEL>" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-re
 
 ## Procedure
 
+### Step 0 — Allocate one fresh comparison run
+
+```bash
+mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
+COMPARISON_RUN_DIR=$(mktemp -d "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison.XXXXXX")
+export COMPARISON_RUN_DIR
+mkdir -p "$COMPARISON_RUN_DIR"/{briefs,outputs,logs}
+```
+
+Record contestant head SHAs and a run identifier in the rubric and every review
+brief. All references below use this fresh directory. Track each dispatched process
+and its exit status; output existence alone does not prove completion.
+
 ### Step 1 — Write the rubric file
 
 **Write the rubric ONCE per comparison.** This is the single source of truth all reviewers reference. Use the Write tool, not heredoc.
 
-Create the briefs folder with `mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/briefs`.
-Path: `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/briefs/_rubric.md`
+Create the briefs folder with `mkdir -p "$COMPARISON_RUN_DIR"/briefs`.
+Path: `$COMPARISON_RUN_DIR/briefs/_rubric.md`
 
 The rubric should specify:
 
@@ -120,7 +133,7 @@ neutralizing that order-bias is the entire scientific point of the exercise.
 Create the scratch tree first — Step 3's dispatch writes into all three:
 
 ```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/{briefs,outputs,logs}
+mkdir -p "$COMPARISON_RUN_DIR"/{briefs,outputs,logs}
 ```
 
 Write one brief per reviewer, each parameterized by:
@@ -129,9 +142,9 @@ Write one brief per reviewer, each parameterized by:
 |---|---|---|
 | `reviewer` | Reviewer id from the lineup table above | Also names this reviewer's brief and output files |
 | `order` | A permutation of the contestant ids | Distinct per reviewer — no two reviewers share an ordering |
-| `rubric_path` | `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/briefs/_rubric.md` | Identical for every reviewer: one source of truth |
-| `brief_path` | `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/briefs/<reviewer>-brief.md` | What you write in this step |
-| `output_path` | `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison-reviews/outputs/<reviewer>-review.md` | Where that reviewer writes its review |
+| `rubric_path` | `$COMPARISON_RUN_DIR/briefs/_rubric.md` | Identical for every reviewer: one source of truth |
+| `brief_path` | `$COMPARISON_RUN_DIR/briefs/<reviewer>-brief.md` | What you write in this step |
+| `output_path` | `$COMPARISON_RUN_DIR/outputs/<reviewer>-review.md` | Where that reviewer writes its review |
 | `time_budget` | ~15-20 min of focused review | State it in the brief — quality over volume |
 
 Each brief contains: a POINTER to the rubric (never a copy of it), the contestant
@@ -149,35 +162,35 @@ The dispatch prompt is the SAME across all reviewers (only the brief path varies
 **Pattern — short prompt argument referencing files. NO heredocs.**
 
 ```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/{briefs,outputs,logs}
+mkdir -p "$COMPARISON_RUN_DIR"/{briefs,outputs,logs}
 make_prompt() {
   local reviewer="$1"
-  printf 'Read these two files first, then perform the comparison review described in them:\n- %s/comparison-reviews/briefs/_rubric.md\n- %s/comparison-reviews/briefs/%s-brief.md\n\nFollow the brief and its contestant order. Write your final review markdown to: %s/comparison-reviews/outputs/%s-review.md\nRead actual code, follow the rubric format, and take ~15-20 minutes.' "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" "$reviewer" "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" "$reviewer"
+  printf 'Read these two files first, then perform the comparison review described in them:\n- %s/briefs/_rubric.md\n- %s/briefs/%s-brief.md\n\nFollow the brief and its contestant order. Write your final review markdown to: %s/outputs/%s-review.md\nRead actual code, follow the rubric format, and take ~15-20 minutes.' "$COMPARISON_RUN_DIR" "$COMPARISON_RUN_DIR" "$reviewer" "$COMPARISON_RUN_DIR" "$reviewer"
 }
 
 # Codex gpt-6-astra (heavy tier)
 nohup codex exec --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" -m gpt-6-astra --sandbox workspace-write -c approval_policy=never "$(make_prompt codex-gpt-6-astra)" \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/codex-gpt-6-astra.log 2>&1 &
+  > "$COMPARISON_RUN_DIR"/logs/codex-gpt-6-astra.log 2>&1 &
 
 # Codex gpt-5.6-sol (medium + heavy)
 nohup codex exec --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" -m gpt-5.6-sol --sandbox workspace-write -c approval_policy=never "$(make_prompt codex-gpt-5.6-sol)" \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/codex-gpt-5.6-sol.log 2>&1 &
+  > "$COMPARISON_RUN_DIR"/logs/codex-gpt-5.6-sol.log 2>&1 &
 
 # Codex gpt-6.1-sol (every tier)
 nohup codex exec --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" -m gpt-6.1-sol --sandbox workspace-write -c approval_policy=never "$(make_prompt codex-gpt-6.1-sol)" \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/codex-gpt-6.1-sol.log 2>&1 &
+  > "$COMPARISON_RUN_DIR"/logs/codex-gpt-6.1-sol.log 2>&1 &
 
 # Claude opus 4.6
 nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-6 "$(make_prompt opus-4.6)" \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/opus-4.6.log 2>&1 &
+  > "$COMPARISON_RUN_DIR"/logs/opus-4.6.log 2>&1 &
 
 # Claude opus 4.7
 nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-7 "$(make_prompt opus-4.7)" \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/opus-4.7.log 2>&1 &
+  > "$COMPARISON_RUN_DIR"/logs/opus-4.7.log 2>&1 &
 
 # Gemini 3.1 Pro (via agy / Antigravity); --sandbox blocks publish side-effects
 nohup agy --model "Gemini 3.1 Pro (High)" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --sandbox --dangerously-skip-permissions -p "$(make_prompt gemini-3.1-pro)" \
-  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/gemini-3.1-pro.log 2>&1 &
+  > "$COMPARISON_RUN_DIR"/logs/gemini-3.1-pro.log 2>&1 &
 ```
 
 Note: the `make_prompt` shell function uses `printf` (not heredoc, not `cat <<EOF`). This is intentional. The PROMPT TEXT is short and references file paths — the briefs themselves live in files. This is the pattern that works under `nohup ... &` background dispatch.
@@ -189,14 +202,14 @@ sleep 5
 ps -ef | grep -cE "claude --print|codex exec|agy --model"  # should be ≥ N reviewers (some have child procs)
 
 for r in codex-gpt-6-astra codex-gpt-5.6-sol codex-gpt-6.1-sol opus-4.6 opus-4.7 gemini-3.1-pro; do
-  size=$(wc -c < "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/$r.log 2>/dev/null || echo 0)
+  size=$(wc -c < "$COMPARISON_RUN_DIR"/logs/$r.log 2>/dev/null || echo 0)
   echo "$r: $size bytes"
 done
 
 # If a Codex log shows a model error (e.g. "not supported when using Codex with a ChatGPT account"),
 # substitute sonnet-4.6 (use that reviewer's shuffle):
 # nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-sonnet-4-6 "$(make_prompt sonnet-4.6)" \
-#   > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/logs/sonnet-4.6.log 2>&1 &
+#   > "$COMPARISON_RUN_DIR"/logs/sonnet-4.6.log 2>&1 &
 ```
 
 ### Step 5 — Wait for completion
@@ -206,10 +219,12 @@ Reviewers take 5-30 minutes depending on contestant count and model. Each writes
 Poll pattern (every few minutes):
 
 ```bash
-ls -la "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/comparison-reviews/outputs/
+ls -la "$COMPARISON_RUN_DIR"/outputs/
 ```
 
-When all expected output files exist (and are non-zero), proceed to synthesis.
+Proceed to synthesis only after each selected process has completed successfully
+and its nonempty output identifies this run and the expected contestant heads.
+Mark failed or unfinished reviewers explicitly; never reuse a previous run's output.
 
 ### Step 6 — Synthesize into a comparison dashboard
 

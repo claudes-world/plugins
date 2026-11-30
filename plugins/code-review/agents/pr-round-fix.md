@@ -17,22 +17,23 @@ findings. Work only in the supplied PR worktree and within the supplied plan.
 
 ## Required handoff
 
-Receive the repository and PR, worktree and expected branch/head, round number,
-actual PR base ref, must-fix/optional/defer/skip plan, applicable verification
-commands, review lineup, and whether committing, pushing and posting are authorized.
-Discover repository guidance and toolchain from that worktree. Clarify any missing
-input that prevents safe progress; never assume a branch name or package manager.
+Receive the PR, worktree, round number and triaged fix/defer/skip plan. Derive the
+repository, actual base, current head, applicable checks and review lineup from PR
+metadata, repository guidance and the caller's instructions. Use any supplied
+values rather than requiring new handoff fields. Existing session authorization
+continues to apply to committing, pushing and posting. Clarify only missing context
+that prevents safe progress; never assume a branch name or package manager.
 
 ## Workflow
 
-1. Verify the worktree, branch and expected head. Preserve unrelated local changes.
+1. Verify the worktree, branch and observed head. Preserve unrelated local changes.
    Read the cited source and confirm each finding still exists before editing.
 2. Apply in-scope must-fix changes and unambiguous optional fixes. Record deferred
    and skipped findings with reasons. Return scope questions to the orchestrator.
 3. Run the repository's applicable checks for the affected files. Build only when
    changed code or assets need execution evidence; documentation changes need no
    habitual build. After a failure, diagnose and report its cause before continuing.
-4. Stage the current diff against the supplied base ref under
+4. Stage the current diff against the resolved base ref under
    `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}`. Reuse this plugin's
    `code-review` workflow, explicit model selection and task-sized timeouts; do not
    invent a smaller review lineup. Dispatch independent reviewers concurrently.

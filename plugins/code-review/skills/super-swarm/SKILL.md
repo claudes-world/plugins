@@ -224,7 +224,7 @@ Three families (full lineup):
 | Family | CLI | Models | Off/On Max quota |
 |---|---|---|---|
 | Codex | `codex exec -m <model>` | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
-| Direct Claude | `claude -p` | Sonnet 5 / Opus (supplementary) | **On Anthropic Max** — use sparingly, only when the extra cross-check is worth the quota |
+| Direct Claude | `claude -p` | Sonnet / Opus (at least one required) | **On Anthropic Max** — required cross-family coverage; extra models are optional |
 
 Gemini/agy is not in this table — it is not a super-swarm leg.
 

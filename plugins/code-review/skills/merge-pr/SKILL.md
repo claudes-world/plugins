@@ -43,9 +43,10 @@ supporting evidence; it does not grant merge or deployment permission.
    Bind this handoff and all evidence to the head SHA. Stop for unresolved must-fix
    findings or approvals required by repository policy or user instructions.
 7. Immediately before an authorized merge, refresh the head, reviews and required
-   checks. If the head changed, repeat the affected checks and review. Use the
-   repository-approved merge method and GitHub's head match option:
-   `gh pr merge <PR> --repo <owner/repository> --match-head-commit <reviewed-SHA> <method>`.
+   checks. Handle a changed head under the repository's existing review policy. Use
+   its approved merge method; GitHub's optional `--match-head-commit <reviewed-SHA>`
+   can bind the merge to the reviewed revision when supported.
+   `gh pr merge <PR> --repo <owner/repository> <method>`.
    Select `<method>` from `--merge`, `--squash` or `--rebase` according to policy.
 8. Verify the resulting merged state and report the merge commit. Follow only
    explicitly authorized post-merge work. Merging alone does not authorize service

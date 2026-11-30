@@ -11,7 +11,7 @@
 # Steps:
 #   1. Checks the worktree is on the branch to update.
 #   2. Fetches the base branch.
-#   3. git merge origin/<base> -X theirs (takes the base's lockfile).
+#   3. Merge without committing; resolve only lockfile conflicts from the base.
 #   4. pnpm install to restore the branch's own dependencies.
 #   5. Stages pnpm-lock.yaml and any package.json pnpm changed.
 #   6. Commits with a chore(lockfile) message and prints the new HEAD.
@@ -100,11 +100,15 @@ echo "Rebasing lockfile on '$BRANCH' against 'origin/$BASE'..."
 # Fetch latest base.
 git fetch origin "$BASE" 2>&1 | tail -3
 
-# Merge with -X theirs to prefer base's lockfile (and any other base-side files).
-echo "→ git merge origin/$BASE -X theirs"
-if ! git merge "origin/$BASE" --no-edit -X theirs; then
-  echo "error: merge failed unexpectedly. Resolve manually and try again." >&2
-  exit 8
+# Leave source conflicts visible; never resolve the whole merge with -X theirs.
+if ! git merge "origin/$BASE" --no-commit --no-ff; then
+  CONFLICTS=$(git diff --name-only --diff-filter=U)
+  if [ "$CONFLICTS" != "pnpm-lock.yaml" ]; then
+    echo "error: non-lockfile merge conflicts; resolve or abort the merge manually." >&2
+    exit 8
+  fi
+  git checkout --theirs -- pnpm-lock.yaml
+  git add pnpm-lock.yaml
 fi
 
 # Re-install to restore branch-specific deps that may have been clobbered.
@@ -119,7 +123,7 @@ git add pnpm-lock.yaml 2>/dev/null || true
 git add 'apps/**/package.json' 2>/dev/null || true
 git add 'package.json' 2>/dev/null || true
 
-if git diff --cached --quiet; then
+if git diff --cached --quiet && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
   echo
   echo "No lockfile delta to commit — branch already in sync with $BASE."
   exit 0
@@ -128,8 +132,8 @@ fi
 git commit -m "chore(lockfile): re-sync after merge from $BASE
 
 Resolves DIRTY state caused by a sibling PR merging to $BASE while
-this branch was open. Used 'git merge -X theirs' to take the base's
-lockfile, then 'pnpm install' to restore branch-specific devDeps."
+this branch was open. Resolved only lockfile conflicts from the base,
+then ran pnpm install to restore branch-specific dependencies."
 
 NEW_SHA=$(git rev-parse --short HEAD)
 echo

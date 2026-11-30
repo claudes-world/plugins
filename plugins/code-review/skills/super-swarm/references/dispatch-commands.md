@@ -87,12 +87,12 @@ awk '/^```(md|markdown)$/{f=1;next} /^```$/{f=0} f' \
 (Match the code-fence, not an older header/`tokens used` range — codex's exact
 chrome format has changed at least once already.)
 
-## Family 3 — direct `claude -p` (Sonnet 5 / Opus) — supplementary, ON Max quota
+## Family 2 — direct `claude -p` (Sonnet / Opus)
 
-Use sparingly: this leg burns the Anthropic Max weekly quota that the other families
-avoid. Include it in the full lineup as an extra
-cross-family check when quota headroom allows; drop it first if the swarm needs to
-be trimmed.
+Every full or duo cross-family lineup includes at least one Claude reviewer beside
+the selected Codex reviewers. Use the user's authorized subscription. Additional
+Claude models are optional; the mandatory Claude family cannot be dropped to save
+quota. If it is unavailable, report incomplete coverage rather than CLEAN.
 
 **Current recipe. Do not use `--allow-dangerously-skip-permissions`: it does NOT
 activate a permission bypass on this box, it only adds a mode to the interactive
