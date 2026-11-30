@@ -144,7 +144,7 @@ git fetch origin "pull/$PR_NUM/head"
 git worktree add --detach "$RUN_DIR/source" "$HEAD_SHA"
 cd "$RUN_DIR/source"
 test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-mkdir -p "$RUN_DIR/swarm-pr${PR_NUM}-logs" docs/reviews
+mkdir -p "$RUN_DIR/swarm-pr${PR_NUM}-logs" "$RUN_DIR/reviews" docs/reviews
 
 gh pr view "$PR_NUM" --json baseRefName,headRefName,title,state,mergeable,headRefOid
 gh pr checks "$PR_NUM" || true  # Record CI; it is not a review prerequisite.
@@ -258,13 +258,21 @@ unfinished reviewer processes and their children, mark them failed, and produce 
 partial synthesis. Short subagent wrappers retain their **600-second** per-reviewer
 limit; send work needing longer directly from the orchestrator's own turn.
 
-### Step 5 — Verify non-empty output (mandatory, before reading any review as signal)
+### Step 5 — Verify completion and non-empty output
+
+Every raw reviewer output goes in this run's fresh `$CODE_REVIEW_SCRATCH_DIR/reviews`
+folder, never directly into `docs/reviews`. Wait for and record each process's
+exit status. A successful completion plus a nonempty assigned output is required
+before that leg counts as completed; a leftover committed review is never input.
+After validation, copy completed reviews into `docs/reviews` for durable evidence.
+Use only the validated current-run artifacts for synthesis.
+
 
 ```bash
-wc -c docs/reviews/pr${PR_NUM}-codereview-*.md "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/*.log
+wc -c "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews/pr${PR_NUM}-codereview-*.md "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/*.log
 ```
 
-- **0 bytes (or file missing) = silent failure, not "no findings."** Recover from the
+- **A nonzero exit, 0 bytes or a missing file = failed coverage, not "no findings."** Recover from the
   reviewer's stdout log if the content is there (codex `--sandbox read-only` and some
   `claude -p` runs dump the review to stdout instead of writing the file — harvest
   recipes in `references/dispatch-commands.md`), or re-dispatch that one reviewer.

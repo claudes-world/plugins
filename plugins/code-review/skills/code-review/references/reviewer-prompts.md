@@ -30,7 +30,7 @@ Detect the repo owner/name from git remotes:
 ```bash
 gh repo view --json nameWithOwner -q .nameWithOwner
 ```
-Store as `REPO` (e.g., `claude-do/omnipass-world`). All `gh api` calls use this.
+Store as `REPO` (e.g., `owner/repository`). All `gh api` calls use this.
 
 ## Step 1: Notification
 

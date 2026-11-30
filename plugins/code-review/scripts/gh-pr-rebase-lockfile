@@ -81,10 +81,19 @@ if [ "$BRANCH" = "$BASE" ]; then
   exit 5
 fi
 
-# Refuse to run on a dirty tree (uncommitted local changes other than the lockfile).
-if [ -n "$(git status --porcelain | grep -v 'pnpm-lock.yaml')" ]; then
-  echo "error: working tree has uncommitted changes other than pnpm-lock.yaml:" >&2
-  git status --short | grep -v 'pnpm-lock.yaml' >&2
+# Allow only the exact root lockfile; similar names are unrelated changes.
+DIRTY_OTHER=false
+while IFS= read -r -d '' STATUS_ENTRY; do
+  case "${STATUS_ENTRY:0:2}" in
+    *R*|*C*) DIRTY_OTHER=true; break ;;
+  esac
+  if [ "${STATUS_ENTRY:3}" != "pnpm-lock.yaml" ]; then
+    DIRTY_OTHER=true
+    break
+  fi
+done < <(git status --porcelain=v1 -z)
+if [ "$DIRTY_OTHER" = true ]; then
+  echo "error: working tree has uncommitted changes other than the root lockfile." >&2
   echo "  Commit or stash them before running this." >&2
   exit 6
 fi

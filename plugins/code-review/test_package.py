@@ -31,7 +31,7 @@ class InstalledPackageTests(unittest.TestCase):
     def test_no_host_paths_private_identity_or_ruling_provenance(self):
         patterns = [r"/" + r"home/", r"~" + r"/", r"/" + r"srv/",
                     r"\b(?:" + "li" + "am|world" + "os|com" + "poser|do" + "jo|f" + "ps|fa" + "ble)\b",
-                    r"\b(?:la" + "ne|la" + "nes)\b", r"\b20\d\d-\d\d-\d\d\b", r"\bmsg\s*\d+"]
+                    r"\b(?:la" + "ne|la" + "nes)\b", r"\b20\d\d-\d\d-\d\d\b", r"\bmsg\s*\d+", r"claude" + "-do", r"omni" + "pass-world"]
         for path in ROOT.rglob("*"):
             if not path.is_file() or path == Path(__file__).resolve() or "__pycache__" in path.parts:
                 continue

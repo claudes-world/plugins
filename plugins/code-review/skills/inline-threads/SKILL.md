@@ -74,8 +74,7 @@ Rules that make it work (each one learned the hard way):
   offending comment(s) and put the orphaned finding in the summary `body`
   instead (prefix `(not inline-anchorable)`).
 - `event: "COMMENT"` always. Never `REQUEST_CHANGES`/`APPROVE` — agents don't
-  gate merges, humans do; APPROVE from the shared `claude-do` identity is
-  meaningless and misleading.
+  gate merges, humans do; an automated review from a shared account does not establish human approval.
 - Works fine on **merged/closed PRs** (post-merge reviews) — same call.
 - **One review call per PR round.** Never per-finding singleton reviews
   (N notification emails, N review rows).

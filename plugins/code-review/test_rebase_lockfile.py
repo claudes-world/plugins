@@ -62,6 +62,17 @@ class LockfileMergeTests(unittest.TestCase):
             self.assertIn('source.txt', self.git(work, 'diff', '--name-only', '--diff-filter=U'))
             self.assertIn('feature source', self.git(work, 'show', ':2:source.txt'))
 
+    def test_similarly_named_staged_file_is_not_included_in_helper_commit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work, env = self.prepare(temp)
+            before = self.git(work, 'rev-parse', 'HEAD')
+            (work / 'pnpm-lock.yaml.notes').write_text('unrelated private notes\n')
+            self.git(work, 'add', 'pnpm-lock.yaml.notes')
+            result = subprocess.run([str(SCRIPT)], cwd=work, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 6, result.stdout + result.stderr)
+            self.assertEqual(self.git(work, 'rev-parse', 'HEAD'), before)
+            self.assertIn('pnpm-lock.yaml.notes', self.git(work, 'diff', '--cached', '--name-only'))
+
     def test_nonconflicting_merge_commits_both_parents(self):
         with tempfile.TemporaryDirectory() as temp:
             work, env = self.prepare(temp, lock_conflict=False)

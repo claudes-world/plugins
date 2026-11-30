@@ -17,11 +17,11 @@ tasks (e.g., the heteronym pass). It is never dispatched here, so this file has 
 `--sandbox read-only --skip-git-repo-check` pattern below):**
 
 ```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs
+mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews
 timeout --signal=TERM --kill-after=10s 2400 codex exec -s workspace-write -c approval_policy=never \
     --add-dir "$PWD" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --add-dir "$PWD/.git" \
     -C "$PWD" \
-    "Read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt for the review brief, then read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-diff-${PR_NUM}.txt for the diff. Write your full review to docs/reviews/pr${PR_NUM}-codereview-codex-<model>.md per the format in the brief. Use parallel tool calls aggressively. Be terse." \
+    "Read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt for the review brief, then read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-diff-${PR_NUM}.txt for the diff. Write your full review to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/reviews/pr${PR_NUM}-codereview-codex-<model>.md per the format in the brief. Use parallel tool calls aggressively. Be terse." \
     -m <model> \
   </dev/null > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/codex-<model>.log \
   2> "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/codex-<model>.err
@@ -81,7 +81,7 @@ declines the write):**
 ```bash
 awk '/^```(md|markdown)$/{f=1;next} /^```$/{f=0} f' \
   "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/codex-<model>.log \
-  > docs/reviews/pr${PR_NUM}-codereview-codex-<model>.md
+  > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews/pr${PR_NUM}-codereview-codex-<model>.md
 ```
 
 (Match the code-fence, not an older header/`tokens used` range — codex's exact
@@ -104,8 +104,8 @@ trailing positional prompt, silently turning the review into a no-op dispatch
 with no instructions at all.**
 
 ```bash
-mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs
-timeout --signal=TERM --kill-after=10s 2400 claude -p "Read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt for the review brief, then read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-diff-${PR_NUM}.txt for the diff. Write your full review to docs/reviews/pr${PR_NUM}-codereview-claude-<model>.md per the format in the brief. Use parallel tool calls and the Task tool aggressively. Be terse." \
+mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews
+timeout --signal=TERM --kill-after=10s 2400 claude -p "Read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt for the review brief, then read ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-diff-${PR_NUM}.txt for the diff. Write your full review to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/reviews/pr${PR_NUM}-codereview-claude-<model>.md per the format in the brief. Use parallel tool calls and the Task tool aggressively. Be terse." \
     --model <model> --permission-mode dontAsk \
     --add-dir "$PWD" --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" \
     --allowedTools "Bash(git:*),Write,Read" \
@@ -149,3 +149,7 @@ The orchestrator tracks the complete batch, including retries, with a 2700-secon
 Terminate unfinished process groups and mark those legs failed when either bound
 expires. Short subagent wrappers keep their stricter 600-second bound. A timed-out
 or missing required leg produces a partial synthesis and blocks a CLEAN verdict.
+
+Raw outputs must be unique to the current run. Record process completion and exit
+status, then verify the assigned output before copying it into `docs/reviews`.
+A nonempty file already committed at the PR head is never a dispatch result.
