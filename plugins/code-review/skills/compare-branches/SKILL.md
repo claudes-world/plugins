@@ -39,9 +39,9 @@ comparison. Always pass `-m`.
 | 1 | `gpt-6-astra` | `codex exec -m gpt-6-astra ...` | Heavy tier only |
 | 2 | `gpt-5.6-sol` | `codex exec -m gpt-5.6-sol ...` | Medium and heavy tiers |
 | 3 | `gpt-6.1-sol` | `codex exec -m gpt-6.1-sol ...` | Every tier. MUST pin `-m` on the other rows: the config.toml default is `gpt-6.1-sol`; unpinned = duplicate gpt-6.1-sol reviewer. |
-| 4 | `claude-opus-4-6` | `claude --print --dangerously-skip-permissions --model claude-opus-4-6 ...` | Works |
-| 5 | `claude-opus-4-7` | `claude --print --dangerously-skip-permissions --model claude-opus-4-7 ...` | Works |
-| 7 (sub) | `claude-sonnet-4-6` | `claude --print --dangerously-skip-permissions --model claude-sonnet-4-6 ...` | Substitute if a Codex reviewer errors |
+| 4 | `claude-opus-4-6` | `claude --safe-mode --setting-sources user --print --dangerously-skip-permissions --model claude-opus-4-6 ...` | Works |
+| 5 | `claude-opus-4-7` | `claude --safe-mode --setting-sources user --print --dangerously-skip-permissions --model claude-opus-4-7 ...` | Works |
+| 7 (sub) | `claude-sonnet-4-6` | `claude --safe-mode --setting-sources user --print --dangerously-skip-permissions --model claude-sonnet-4-6 ...` | Substitute if a Codex reviewer errors |
 
 ## Flag-order rules (CRITICAL — common mistakes the skill exists to prevent)
 
@@ -66,10 +66,10 @@ codex exec --sandbox workspace-write -c approval_policy=never resume <SESSION_ID
 - Sandbox flag + config flag BEFORE the `resume` subcommand. NOT after.
 - Wrong: `codex exec resume <SESSION_ID> --sandbox workspace-write ...` → "error: unexpected argument '--sandbox' found"
 
-### claude --print (background-friendly dispatch)
+### claude --safe-mode --setting-sources user --print (background-friendly dispatch)
 
 ```bash
-claude --print --dangerously-skip-permissions --model <MODEL> "<PROMPT>"
+claude --safe-mode --setting-sources user --print --dangerously-skip-permissions --model <MODEL> "<PROMPT>"
 ```
 
 - `--dangerously-skip-permissions` is required for autonomous bash execution; without it the auto-mode classifier denies bash mid-run
@@ -176,11 +176,11 @@ nohup codex exec --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}
   > "$COMPARISON_RUN_DIR"/logs/codex-gpt-6.1-sol.log 2>&1 &
 
 # Claude opus 4.6
-nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-6 "$(make_prompt opus-4.6)" \
+nohup claude --safe-mode --setting-sources user --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-6 "$(make_prompt opus-4.6)" \
   > "$COMPARISON_RUN_DIR"/logs/opus-4.6.log 2>&1 &
 
 # Claude opus 4.7
-nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-7 "$(make_prompt opus-4.7)" \
+nohup claude --safe-mode --setting-sources user --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-opus-4-7 "$(make_prompt opus-4.7)" \
   > "$COMPARISON_RUN_DIR"/logs/opus-4.7.log 2>&1 &
 
 
@@ -201,7 +201,7 @@ done
 
 # If a Codex log shows a model error (e.g. "not supported when using Codex with a ChatGPT account"),
 # substitute sonnet-4.6 (use that reviewer's shuffle):
-# nohup claude --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-sonnet-4-6 "$(make_prompt sonnet-4.6)" \
+# nohup claude --safe-mode --setting-sources user --add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" --print --dangerously-skip-permissions --model claude-sonnet-4-6 "$(make_prompt sonnet-4.6)" \
 #   > "$COMPARISON_RUN_DIR"/logs/sonnet-4.6.log 2>&1 &
 ```
 
@@ -310,3 +310,17 @@ When writing the rubric (Step 1), explicitly tell reviewers:
 - Synthesis: 10-15 minutes (read all reviews, produce HTML dashboard)
 - Total wall-clock: ~30-60 minutes
 - Cost: 5-10$ in reviewer model spend (rough estimate; varies with contestant count + diff size)
+
+## Untrusted source configuration
+
+Launch direct Claude reviewers with `--safe-mode --setting-sources user`. Safe
+mode suppresses project instructions, hooks, skills, plugins and MCP discovery
+while retaining ordinary subscription authentication, model selection, built-in
+tools and permissions. Administrator-managed policy remains in force. Reviewers
+read the staged brief and source as data; they do not need project startup
+customizations. Use a CLI version supporting these flags; report unavailable
+coverage rather than removing them. Do not substitute `--bare`, which changes the
+ordinary authentication path.
+
+See the official [Claude CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags)
+and [untrusted project guidance](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder).

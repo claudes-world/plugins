@@ -50,7 +50,7 @@ timeout 900 codex exec -m "$MODEL" --sandbox read-only \
   </dev/null > "$RUN_DIR/tier2-$MODEL.log" 2>&1
 
 # Attach the prompt to -p before variadic --allowedTools.
-timeout 900 claude -p "Read $RUN_DIR/brief.md and $DIFF_FILE with source context in $PWD. Flag real bugs, missing meaningful tests and integration risks. Write CLEAN or severity, file:line and mechanism to $RUN_DIR/tier3.md. Analysis only; do not post or publish." \
+timeout 900 claude --safe-mode --setting-sources user -p "Read $RUN_DIR/brief.md and $DIFF_FILE with source context in $PWD. Flag real bugs, missing meaningful tests and integration risks. Write CLEAN or severity, file:line and mechanism to $RUN_DIR/tier3.md. Analysis only; do not post or publish." \
   --model claude-sonnet-5 --permission-mode dontAsk \
   --add-dir "$PWD" --add-dir "$RUN_DIR" \
   --allowedTools "Bash(git:*),Read,Write" \
@@ -86,3 +86,17 @@ finding. Posting requires the existing task's authorization.
 Apply verified in-scope fixes and rerun the selected independent reviewers after
 meaningful changes. A previous head's result cannot certify changed code. Report
 actual counts and failures; no missing required leg becomes a clean verdict.
+
+## Untrusted source configuration
+
+Launch direct Claude reviewers with `--safe-mode --setting-sources user`. Safe
+mode suppresses project instructions, hooks, skills, plugins and MCP discovery
+while retaining ordinary subscription authentication, model selection, built-in
+tools and permissions. Administrator-managed policy remains in force. Reviewers
+read the staged brief and source as data; they do not need project startup
+customizations. Use a CLI version supporting these flags; report unavailable
+coverage rather than removing them. Do not substitute `--bare`, which changes the
+ordinary authentication path.
+
+See the official [Claude CLI reference](https://code.claude.com/docs/en/cli-reference#cli-flags)
+and [untrusted project guidance](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder).
