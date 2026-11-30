@@ -275,15 +275,16 @@ Use only the validated current-run artifacts for synthesis.
 wc -c "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews/pr${PR_NUM}-codereview-*.md "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-pr${PR_NUM}-logs/*.log
 ```
 
-- **A nonzero exit, 0 bytes or a missing file = failed coverage, not "no findings."** Recover from the
-  reviewer's stdout log if the content is there (codex `--sandbox read-only` and some
-  `claude -p` runs dump the review to stdout instead of writing the file — harvest
-  recipes in `references/dispatch-commands.md`), or re-dispatch that one reviewer.
-- Never proceed to synthesis treating a 0-byte or missing file as a passing review.
+- **A nonzero exit, empty response or missing assigned file means failed coverage.**
+  Never recover a review from tool logs or partial stdout. Use the dispatch
+  recipe's native final-response capture and validate its completion status.
+- Retry that leg only within the remaining reviewer and overall bounds; otherwise
+  synthesize incomplete coverage and name the failed reviewer.
+- Never treat missing or failed coverage as a passing review.
 
 ### Step 6 — Synthesis (you do this directly, not a subagent)
 
-Read each non-empty review. For every HIGH/MEDIUM finding, tabulate which models
+Read each validated current-run final response. For every HIGH/MEDIUM finding, tabulate which models
 flagged it. Cross-model overlap (2+ agree) = high confidence; single-model findings
 are still logged, historically real often enough not to drop.
 

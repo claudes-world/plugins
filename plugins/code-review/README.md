@@ -1,6 +1,6 @@
 # code-review plugin
 
-Review **policy and doctrine** for multi-model swarm code review. This plugin is skills + sub-agents only — it deliberately ships **no MCP server**. Dispatch mechanics live in the `operators` plugin (policy-free CLI dispatch); this plugin teaches *when and how* to use them for reviews.
+Review **policy and doctrine** for multi-model swarm code review. This plugin is skills + sub-agents only — it deliberately ships **no MCP server**. Its direct CLI recipes include reviewer isolation, dispatch, completion checks and synthesis. No separate dispatch plugin is required.
 
 ## Contents
 
@@ -22,9 +22,15 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 - `super-swarm-orchestrator` — bounded wrapper for short phase reviews; long or release reviews run directly from the orchestrator.
 - `pr-round-fix` — applies triaged fix rounds in the existing PR worktree.
 
-## Relationship to `operators`
+## Standalone review dispatch
 
-There is no formal plugin dependency mechanism — MCP tools are session-global once a plugin is enabled. For bounded, short reviews, prefer the `operators` plugin's typed tools (`codex_exec`, `agy_ask`) over raw CLI dispatch when it is enabled; every skill here also documents the direct-CLI fallback so this plugin works standalone. The `dev → main` flow instead follows the `skills/super-swarm/SKILL.md` background-dispatch recipe from the orchestrator's own turn: `agy_ask` provides no background option and cannot carry those release-gate legs.
+Use the isolated direct CLI recipes in the skills for every review, including
+short reviews. The general-purpose `operators.codex_exec` launcher does not
+provide the isolation this workflow requires and is not a review dispatch path.
+Codex uses a neutral runner with external tools disabled; Claude exposes only
+reading/searching tools. Gemini/agy is reserved for parsing and never dispatched
+as a reviewer. See [Codex isolation](skills/code-review/references/codex-isolation.md)
+and [dispatch commands](skills/super-swarm/references/dispatch-commands.md).
 
 ## Source of truth
 
