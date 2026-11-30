@@ -28,7 +28,10 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    ## Review prompt
    <the literal prompt that will be piped to codex exec>
    ```
-3. **Run the Codex CLI** with an explicit task-sized timeout, a short pointer to
+3. Initialize the trusted isolation recipe in
+   `../skills/code-review/references/codex-isolation.md` with this run as
+   `REVIEW_RUN_DIR`; the staged brief names the absolute source worktree path.
+   **Run the Codex CLI** with an explicit task-sized timeout, a short pointer to
    the exact staged diff, and complete output capture. Resolve the source worktree
    to the recorded PR head; for pre-push, record the working diff hash as well as
    HEAD. Allocate unique audit, response and log files under the configured scratch
@@ -37,8 +40,8 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    timeout table below.
    ```bash
    if timeout --signal=TERM --kill-after=10s "$REVIEW_TIMEOUT" \
-       codex exec --ephemeral -m "$MODEL" --sandbox read-only \
-       -c approval_policy=never -C "$REVIEW_WORKTREE" \
+       codex exec --ephemeral --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+       -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
        -o "$REVIEW_RESPONSE" "Read $REVIEW_PROMPT and its exact diff path. Inspect current source and return only your review. Analysis only; do not edit or post." \
        </dev/null > "$REVIEW_LOG" 2>&1; then
      REVIEW_STATUS=0

@@ -154,7 +154,8 @@ gh api "repos/$REPO/pulls/$PR_NUM/comments" --jq '.[] | {user: .user.login, path
 The `origin` used for the PR fetch must correspond to the resolved repository;
 otherwise fetch its explicit remote URL. Verify both source and the staged diff
 belong to the recorded PR head. If the head moves during staging, refresh metadata
-and restage before dispatch. Every reviewer runs in the isolated source worktree.
+and restage before dispatch. Every reviewer inspects that isolated source worktree. Codex launches from the
+neutral runner with external tools disabled; see the dispatch reference.
 
 **Stale-file exclusion is mandatory.** The private workflow's stale-file purge is
 implemented by a new directory and worktree per round: no reviewer can see an old
@@ -172,8 +173,9 @@ names. A clean review neither proves green CI nor authorizes merging.
 ### Step 3 — Stage diff + meta + prompt (once, shared across all reviewers)
 
 All review scratch uses `CODE_REVIEW_SCRATCH_DIR`, defaulting to `$HOME/.cache/code-review`.
-Pass `--add-dir "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"` explicitly to Codex and direct Claude
-reviewers. See `references/dispatch-commands.md` for the per-family recipe.
+Use `references/dispatch-commands.md` for the per-family isolation and capture
+recipe. Claude gets read access to the run; Codex receives absolute input paths
+from a neutral runner without adding write directories.
 Set an override in the environment so child processes inherit it.
 
 ```bash
