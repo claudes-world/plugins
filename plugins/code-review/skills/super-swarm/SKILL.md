@@ -136,7 +136,8 @@ PR_NUM=<N>
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 HEAD_SHA=$(gh pr view "$PR_NUM" --json headRefOid -q .headRefOid)
 mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
-RUN_DIR=$(mktemp -d "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-${PR_NUM}-${HEAD_SHA}.XXXXXX")
+REVIEW_CACHE_ROOT=$(cd "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" && pwd -P)
+RUN_DIR=$(mktemp -d "$REVIEW_CACHE_ROOT/swarm-${PR_NUM}-${HEAD_SHA}.XXXXXX")
 export CODE_REVIEW_SCRATCH_DIR="$RUN_DIR"
 
 # Inspect the exact PR revision without switching or resetting the caller's tree.

@@ -14,7 +14,8 @@ new run directory under the configured cache for each round; never reuse outputs
 
 ```bash
 mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
-RUN_DIR=$(mktemp -d "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/local-review.XXXXXX")
+REVIEW_CACHE_ROOT=$(cd "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" && pwd -P)
+RUN_DIR=$(mktemp -d "$REVIEW_CACHE_ROOT/local-review.XXXXXX")
 DIFF_FILE="$RUN_DIR/diff.txt"
 # Pre-push mode:
 REVIEW_WORKTREE="$PWD"

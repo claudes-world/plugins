@@ -22,7 +22,8 @@ Reuse the plugin's configurable cache root and allocate a unique run:
 
 ```bash
 mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
-COMPARISON_RUN_DIR=$(mktemp -d "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/comparison.XXXXXX")
+REVIEW_CACHE_ROOT=$(cd "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" && pwd -P)
+COMPARISON_RUN_DIR=$(mktemp -d "$REVIEW_CACHE_ROOT/comparison.XXXXXX")
 export COMPARISON_RUN_DIR
 mkdir -p "$COMPARISON_RUN_DIR"/{briefs,outputs,logs}
 ```

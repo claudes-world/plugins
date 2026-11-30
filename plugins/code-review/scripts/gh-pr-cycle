@@ -56,6 +56,21 @@ EXISTING_BODY=$(read_pr body)
 EXISTING_BASE=$(read_pr baseRefName)
 EXISTING_HEAD=$(read_pr headRefName)
 EXISTING_STATE=$(read_pr state)
+EXISTING_DRAFT=$(read_pr isDraft)
+IS_CROSS_REPO=$(read_pr isCrossRepository)
+HEAD_SPEC="$EXISTING_HEAD"
+if [ "$IS_CROSS_REPO" = "true" ]; then
+  HEAD_OWNER=$(gh pr view "$PR_NUMBER" --json headRepositoryOwner --jq '.headRepositoryOwner.login')
+  if [ -z "$HEAD_OWNER" ] || [ "$HEAD_OWNER" = "null" ]; then
+    echo "error: fork owner unavailable; original PR was not closed." >&2
+    exit 5
+  fi
+  HEAD_SPEC="$HEAD_OWNER:$EXISTING_HEAD"
+fi
+DRAFT_ARGS=()
+if [ "$EXISTING_DRAFT" = "true" ]; then
+  DRAFT_ARGS=(--draft)
+fi
 
 if [ "$EXISTING_STATE" != "OPEN" ]; then
   echo "error: PR #$PR_NUMBER is not OPEN (state: $EXISTING_STATE)" >&2
@@ -74,15 +89,33 @@ echo "  branch: ${EXISTING_HEAD} -> ${EXISTING_BASE}"
 echo "  title:  ${NEW_TITLE}"
 echo
 
+# Restore the original on creation errors or an interrupted cycle.
+CYCLE_CLOSED=1
+restore_original() {
+  if [ "$CYCLE_CLOSED" -eq 1 ]; then
+    echo "Restoring original PR #$PR_NUMBER." >&2
+    if ! gh pr reopen "$PR_NUMBER"; then
+      echo "error: recovery failed; reopen original PR #$PR_NUMBER manually." >&2
+    fi
+  fi
+}
+trap restore_original EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # Close the existing PR.
 gh pr close "$PR_NUMBER" --comment "Cycled via \`gh-pr-cycle\` to retrigger cloud reviewer bots (Gemini Code Assist + Copilot only fire on PR open events). Reopening immediately on the same branch."
 
-# Open a new PR on the same branch with the same body.
-NEW_PR_URL=$(gh pr create \
+# Preserve fork identity and draft state. Restore the original if creation fails.
+if ! NEW_PR_URL=$(printf '%s' "$EXISTING_BODY" | gh pr create \
   --base "$EXISTING_BASE" \
-  --head "$EXISTING_HEAD" \
+  --head "$HEAD_SPEC" \
   --title "$NEW_TITLE" \
-  --body "$EXISTING_BODY")
+  --body-file - "${DRAFT_ARGS[@]}"); then
+  echo "error: replacement creation failed; reopening original PR #$PR_NUMBER." >&2
+  exit 6
+fi
+CYCLE_CLOSED=0
 
 echo
 echo "Cycled: PR #${PR_NUMBER} -> ${NEW_PR_URL}"
