@@ -1,0 +1,15 @@
+{
+  "required_paid_services": [],
+  "providers": [
+    {
+      "name": "User-installed reviewer CLIs",
+      "commands": [
+        "codex",
+        "claude"
+      ],
+      "required": false,
+      "billing": "Uses the user's existing accounts and subscription configuration. No new metered provider is configured.",
+      "fallback": "Report missing required reviewer coverage as incomplete; continue independent inspection without claiming a clean swarm."
+    }
+  ]
+}

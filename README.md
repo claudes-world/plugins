@@ -14,3 +14,5 @@ THIRD_PARTY_NOTICES.md; third-party material retains its original terms.
 
 Before pushing, run `python3 -m unittest discover -s tests -v` and
 `python3 tests/check_public.py .`, then the changed package's tests.
+
+- `code-review` — portable PR review, super-swarm, inline findings, branch comparison and repository-aware merge gates. Install `code-review@claudes-world-core`.
