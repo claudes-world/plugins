@@ -30,7 +30,7 @@ Do add:
 ## Field shape
 - Mix models when asked (e.g. 2 Opus and 1 Codex at xhigh) — model diversity is part of the mining.
 - Two or three entrants; never more than three. More entrants are hard to compare and may never get judged.
-- On a feature space the human already knows, first give them a short text inventory of the features to discuss, then brief the entrants.
+- On a feature space the human already knows, first give them a short text inventory of the features to discuss, then brief the entrants. The inventory is for the human; it never goes into the entrant brief.
 - Identical brief to every entrant. If you must differ anything, differ only the codename.
 - Run entrants in parallel in PRIVATE, uniquely named directories (e.g. `/tmp/<entrant>-<random>/`) — never the session scratchpad, which is shared by all of one session's subagents. Tell each entrant explicitly.
 
