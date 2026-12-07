@@ -1,6 +1,6 @@
 ---
 name: constraint-review-codex
-description: "Mandatory per-PR constraint review using the local Codex CLI (gpt-6.1-sol, pinned with -m). Enumerates only new constraints that can block an existing path."
+description: "Mandatory per-PR constraint review using the local Codex CLI (gpt-6.1-sol, pinned with -m). Enumerates only new constraints that can block an existing path, plus default-off flags that gate a feature the change adds."
 tools: Bash, Read, Write
 model: sonnet
 maxTurns: 10
@@ -34,16 +34,18 @@ Enumerate every added condition that can stop an existing path, user, session, h
 - validation or an allowlist;
 - assertion;
 - timeout, size limit, or rate limit;
-- capability check; or
-- state gate.
+- capability check;
+- state gate; or
+- a default-off enable flag, setting or environment variable that gates a feature the change adds or an existing path (reported even when no existing path is blocked).
 
 For each constraint, inspect repository context as needed and report:
 
 1. `file:line` at the final head;
 2. the exact condition;
-3. the existing path it can block;
-4. whether every live record or host has the required data today, including whether a new field is backfilled; and
-5. the issue or ADR that requested the refusal, or `NONE`.
+3. the existing path it can block, or for a default-off flag the added feature it gates;
+4. whether every live record or host has the required data today, including whether a new field is backfilled;
+5. the issue or ADR that requested the refusal, or `NONE`; and
+6. the flag or setting that allows the refused action, or `NONE`.
 
 Do not infer authorization from a feature request that does not ask for the refusal. Do not turn uncertainty into `yes`; use `unknown`.
 
@@ -54,7 +56,7 @@ Output exactly this section and nothing else:
 ```markdown
 ## New constraints
 Model: gpt-6.1-sol
-- <file:line> — <condition> — blocks: <path> — data present today: yes/no/unknown — asked for by: <issue/ADR or NONE>
+- <file:line> — <condition> — blocks: <path> — data present today: yes/no/unknown — asked for by: <issue/ADR or NONE> — allowed by: <flag/setting or NONE>
 ```
 
 When there are no new constraints, output:

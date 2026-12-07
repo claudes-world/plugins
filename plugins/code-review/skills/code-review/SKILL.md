@@ -20,7 +20,7 @@ Reviews are suspicions to triage, never a fix-mandate: reviewers see one diff, n
 
 ## Mandatory constraint tier
 
-Every pull request also runs `constraint-review-codex` against the final head SHA (Codex CLI; Gemini/agy is out of the review path entirely — reserved only for fast parsing tasks like the heteronym pass). This tier enumerates only new constraints that can block an existing path: refusals and error returns, required fields, schema constraints, validation and allowlists, assertions, timeouts and limits, capability checks, and state gates.
+Every pull request also runs `constraint-review-codex` against the final head SHA (Codex CLI; Gemini/agy is out of the review path entirely — reserved only for fast parsing tasks like the heteronym pass). This tier enumerates only new constraints that can block an existing path: refusals and error returns, required fields, schema constraints, validation and allowlists, assertions, timeouts and limits, capability checks, and state gates, plus default-off flags, settings and environment variables that gate an added feature or an existing path.
 
 Copy its complete `## New constraints` section verbatim into both the session's SHA-bound review file and the merge-ready green. `None.` is a result and must be copied explicitly. A constraint review from an earlier head does not carry forward.
 
