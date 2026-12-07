@@ -1,6 +1,6 @@
 ---
 name: wingman
-description: "Re-trigger best practices for collaborating with a CODEX CO-RESEARCHER ('wingman') during research/exploration — codex as a thinking partner that critiques, stress-tests, designs experiments, and synthesizes, NOT as an implementer. Proactively invoke whenever you'll have a codex session open alongside an open-ended experiment, want a second model to challenge your conclusions, or are about to write a big one-shot codex brief (it'll remind you to go multi-turn instead). Companion skills: mindsets:researcher and mindsets:mechanic. Do NOT use for codex-as-implementer (writing/refactoring code)."
+description: "Re-trigger best practices for collaborating with a CODEX CO-RESEARCHER ('wingman') during research/exploration — codex as a thinking partner that critiques, stress-tests, designs experiments, and synthesizes, NOT as an implementer. Proactively invoke whenever you'll have a codex session open alongside an open-ended experiment, want a second model to challenge your conclusions, or are about to write a big one-shot codex brief (it'll remind you to go multi-turn instead). Also when you want a second opinion on what to do next, or before starting a drill or experiment. Companion skills: mindsets:researcher and mindsets:mechanic. Do NOT use for codex-as-implementer (writing/refactoring code)."
 user_invocable: true
 argument-hint: "[topic / what you're researching together]"
 ---
@@ -20,6 +20,7 @@ The instinct is to write a huge single-turn message dumping all context + asking
 - You catch a wrong turn early instead of after a 2000-token response built on a bad premise.
 Treat it like talking to a sharp colleague, not filing a ticket. One idea per turn; iterate.
 Ask the wingman to keep replies brief so the dialog stays focused.
+Bring it each decision as you make it, before acting: what to do next, in what order, what is missing, how to brief a builder. Point it at repository paths instead of pasting state.
 
 **2. Journal frequently — append per exchange, not one dump at the end.**
 Keep a co-researcher journal open and **append as you go** — after each notable exchange, not in a single retrospective write-up (which loses detail and tempts hindsight-shaping). A useful per-session header: date, topic, session name, reasoning level, prompting modes used, and findings. Keep running notes below it; pass `new.journal` when creating the session to record each exchange automatically.
@@ -30,6 +31,7 @@ Keep a co-researcher journal open and **append as you go** — after each notabl
 - **plan-first-critique** — codex drafts an approach, you critique, it revises.
 - **ask-first** — codex must ask clarifying questions before answering (counters premature answers).
 - **stress-test-my-conclusion** ★ — "I concluded X; try to break it." *Highest-value mode* and the easiest to skip solo. This is the honesty backstop that catches over-claims (e.g. promoting a one-sample observation to a law). Run a conclusion through this BEFORE you journal it as a finding.
+- **what-is-not-measured** — before an experiment or drill starts, ask "what does this plan fail to measure, and what would make this run impossible to compare with the next one?" Give every run a clock: a `started:` line and elapsed time per phase.
 - **synthesize** — at a milestone, have codex compress the session into findings. Strong at end-of-run synthesis.
 
 Alternate deliberately; don't get stuck in open-question mode.
@@ -40,5 +42,6 @@ Use `wingman_ask` with a stable `session` name, a `message`, and one of the prom
 
 - Codex writing/refactoring code → use a codex-as-implementer pattern instead (multi-stage plan→implement→critique→improve steering).
 - Solo non-research work, or when a single quick question genuinely needs no back-and-forth.
+- Reviewing diffs or producing deliverables: use reviewer and builder agents.
 
 Companion: `mindsets:researcher` (the research mindset this supports), `mindsets:mechanic` (its execution-discipline counterpart).
