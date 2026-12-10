@@ -118,7 +118,7 @@ A full-lineup run below is always the heavy tier on the Codex leg.
   in the first place.
 - **Release gates**: honor additional lineup and approval requirements in the
   consuming repository. Run long reviews directly from the orchestrator's turn.
-- **Duo** (`--duo`): one codex instance (`gpt-6.1-sol`, the small tier) + one Claude Opus instance (`claude -p --model opus`, or a Claude Code subagent). Use only
+- **Duo** (`--duo`): one codex instance (`gpt-6.1-sol`, the small tier) + one Claude Opus instance (`claude --safe-mode --setting-sources user -p ... --model opus`, run without plugins so the reviewer cannot load this skill and start its own swarm). Use only
   for small, low-risk, non-privileged diffs.
 - Pass `--full` to force full lineup regardless of size heuristics; `--duo` to force
   scaled-down. Default is judgment against the criteria above — when in doubt, run
