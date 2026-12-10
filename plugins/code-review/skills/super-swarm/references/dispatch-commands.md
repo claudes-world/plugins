@@ -17,10 +17,36 @@ through stdin or reconstruct flags from old review logs.
 Each selected model is an independent reviewer. Every cross-family full or duo
 run also includes at least one Claude reviewer. Additional Claude models are
 optional; the required family cannot be dropped for quota or availability. Report
-incomplete coverage if a required family is unavailable. Gemini/agy is reserved
-for parsing and is not dispatched for reviews. Use the user's existing authorized
+incomplete coverage if a required family is unavailable. Gemini is an additional
+leg in swarm-review and super-swarm (see [Gemini through agy](#gemini-through-agy));
+it is not a required family and never the constraint reviewer. Use the user's existing authorized
 subscriptions and inspect current CLI help and account entitlement when needed;
 model names in old artifacts are not an availability guarantee.
+
+## Gemini through agy
+
+"Gemini" means the newest Gemini Neon model family. Never write an exact model
+version into a skill, brief or report. Find the id at dispatch time:
+
+```bash
+MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-.*-neon-' | grep -E -- '-(high|xhigh|medium|low)$' | sort -V | tail -1)
+```
+
+Pick the effort suffix per task (`low`/`medium`/`high`/`xhigh`); `sort -V` ranks
+the version, so choose the suffix explicitly when the default is not wanted:
+`MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-[0-9.]+-neon-high$' | sort -V | tail -1)`.
+
+```bash
+agy -p "$(cat "$PROMPT_FILE")" --model "$MODEL" --dangerously-skip-permissions </dev/null >"$OUT" 2>&1
+```
+
+Run it in the background from the orchestrator turn like the other legs, with
+stdin closed. Brief the reviewer to answer directly without spawning sub-agents:
+one xhigh review that fanned out hit a 92 hour quota lockout. Do not use the
+operators `agy_ask` MCP tool; it only offers older models.
+
+When Gemini quota runs out mid-swarm, continue without this leg and note it in
+the report. Never wait for a reset and never pay. This is a degrade, not a gate.
 
 ## Codex: capture the final response separately
 

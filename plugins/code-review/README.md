@@ -18,7 +18,7 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 
 ### Sub-agents
 - `code-review-codex` — Codex CLI reviewer (architectural/security/protocol bugs).
-- `constraint-review-codex` — mandatory per-PR new-constraint enumeration, run on the local Codex CLI (Gemini/agy is reserved for fast parsing tasks like the heteronym pass, never for reviews).
+- `constraint-review-codex` — mandatory per-PR new-constraint enumeration, run on the local Codex CLI (the constraint tier never uses Gemini/agy).
 - `super-swarm-orchestrator` — bounded wrapper for short phase reviews; long or release reviews run directly from the orchestrator.
 - `pr-round-fix` — applies triaged fix rounds in the existing PR worktree.
 
@@ -28,8 +28,8 @@ Use the isolated direct CLI recipes in the skills for every review, including
 short reviews. The general-purpose `operators.codex_exec` launcher does not
 provide the isolation this workflow requires and is not a review dispatch path.
 Codex uses a neutral runner with external tools disabled; Claude exposes only
-reading/searching tools. Gemini/agy is reserved for parsing and never dispatched
-as a reviewer. See [Codex isolation](skills/code-review/references/codex-isolation.md)
+reading/searching tools. Gemini runs as a swarm and super-swarm leg through `agy`
+(newest Neon model, see dispatch commands); it is never the constraint reviewer. See [Codex isolation](skills/code-review/references/codex-isolation.md)
 and [dispatch commands](skills/super-swarm/references/dispatch-commands.md).
 
 ## Source of truth

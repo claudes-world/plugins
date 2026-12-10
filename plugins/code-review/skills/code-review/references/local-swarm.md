@@ -1,8 +1,9 @@
 # Local swarm: iterative PR review
 
 Use three local tiers concurrently: a Claude subagent, the risk-selected Codex
-reviewers, and a direct Claude Sonnet reviewer. Gemini/agy is reserved for parsing,
-not review. Optional `--cloud` reads existing GitHub review history; never cycle a
+reviewers, a direct Claude Sonnet reviewer, and a Gemini reviewer through `agy`
+(see [dispatch commands](../../super-swarm/references/dispatch-commands.md#gemini-through-agy)).
+If Gemini quota runs out, continue without that leg and note it. Optional `--cloud` reads existing GitHub review history; never cycle a
 PR merely to reconfirm local fixes. The final integration gate uses `super-swarm`.
 
 ## Stage the exact input

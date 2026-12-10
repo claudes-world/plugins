@@ -35,10 +35,11 @@ before it is called "green" and handed to the operator.
 - **Non-privileged, small, low-risk PRs → specialists + scaled-down duo** (2 reviewers)
   is enough. Don't burn 6-model quota on a docs typo fix.
 
-**Do not dispatch Antigravity/Gemini in this swarm or in swarm-review.** Quota
-exhaustion mid-review left many half-completed reviews. Reserve Antigravity/Gemini
-Flash for fast parsing tasks (e.g., the heteronym pass), never for reviews. This skill
-has no 429/quota-wait handling for it because it never dispatches it.
+**Gemini is a leg of this swarm and of swarm-review**, run through `agy` on the
+newest Gemini Neon model (invocation in `references/dispatch-commands.md`). If Gemini
+quota runs out mid-swarm, continue without that leg and note it in the report; never
+wait for a reset and never pay. This is a degrade, not a gate. The constraint review
+stays on Codex.
 
 **If Claude or Codex is unavailable, treat it as an INCIDENT and raise it to the
 operator. Do not skip the leg.**
@@ -111,8 +112,7 @@ A full-lineup run below is always the heavy tier on the Codex leg.
 
 - **Full lineup** (default for privileged/security/architectural, or ≥500 LOC net new,
   or a new surface: new service/contract/auth path/sponsor adapter): all families
-  below (Codex + Claude, plus Grok where already present — Gemini/agy is not
-  a leg). For the exact model list, read
+  below (Codex + Claude, plus Gemini through `agy`, plus Grok where already present). For the exact model list, read
   `references/dispatch-commands.md` — it is the single authority on which models
   are in the lineup, and restating a count here is how the numbers drifted apart
   in the first place.
@@ -240,14 +240,13 @@ Note the ceiling asymmetry that makes foreground-inside-a-subagent no escape
 either: a foreground Bash call is capped at 600s, but deep reviews want 900s. That
 trades silent zero-output for silent truncation — the same lie, quieter.
 
-Three families (full lineup):
+Families (full lineup):
 
 | Family | CLI | Models | Off/On Max quota |
 |---|---|---|---|
 | Codex | `codex exec -m <model>` | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
 | Direct Claude | `claude -p` | Sonnet / Opus (at least one required) | **On Anthropic Max** — required cross-family coverage; extra models are optional |
-
-Gemini/agy is not in this table — it is not a super-swarm leg.
+| Gemini | `agy -p --model <newest neon id>` | One reviewer, no sub-agents — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
 
 Exact invocation strings, sandbox flags, and every known write/output gotcha per
 family are in **`references/dispatch-commands.md` — read it before dispatching, do
