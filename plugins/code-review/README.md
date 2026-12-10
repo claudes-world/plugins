@@ -7,7 +7,7 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 ### Skills
 - `code-review` — the router: two review sessions (local 3-tier swarm for iteration, final-gate super-swarm for phase/security PRs), the reviewers-are-suspicions-not-mandates triage doctrine, and the pointer to pr-review-toolkit agents. References: `local-swarm.md`, `reviewer-prompts.md` and `pr-review-cycle.md`. Its `final-gate.md` reference holds triage guidance and points to the canonical `super-swarm` workflow.
 - `test-audit` moved to its own public plugin, `test-audit@claudes-world-core` (repository `claudes-world/plugins`, `plugins/test-audit`). Install that plugin to run the audit; it does not need code-review.
-- `super-swarm` — the canonical cross-family multi-model review workflow, including optional architecture critique, parallel CI and bounded background dispatch.
+- `super-swarm` — the canonical cross-family multi-model review workflow, including optional architecture critique, parallel CI and background dispatch.
 - `inline-threads` — the mandatory workflow for posting findings in every review session as consolidated, line-anchored PR threads.
 - `merge-pr` — repository-neutral merge gate: current-head review, required CI, plain-language behavior summary and repository-defined authority.
 - `compare-branches` — multi-model comparative review of two branches/approaches.

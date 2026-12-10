@@ -135,6 +135,7 @@ Repository, PR and round metadata are recorded in the run's `meta.json`.
 PR_NUM=<N>
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 HEAD_SHA=$(gh pr view "$PR_NUM" --json headRefOid -q .headRefOid)
+PR_URL=$(gh pr view "$PR_NUM" --json url -q .url)
 mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"
 REVIEW_CACHE_ROOT=$(cd "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}" && pwd -P)
 RUN_DIR=$(mktemp -d "$REVIEW_CACHE_ROOT/swarm-${PR_NUM}-${HEAD_SHA}.XXXXXX")
@@ -186,15 +187,14 @@ gh pr diff "$PR_NUM" > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/sw
 gh pr view "$PR_NUM" --json title,body,headRefOid > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/swarm-meta-${PR_NUM}.json
 ```
 
-Build `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt` with the review brief (format:
-SUMMARY / HIGH / MEDIUM / LOW / cross-cutting observations; instruct "verify against
-the file at HEAD, not just diff `-`/`+` lines" — R2+ codex hallucinates "still broken"
-on already-fixed findings otherwise). Full brief template is in
-`references/review-prompt-template.md`.
+Build `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt` from
+`references/review-prompt-template.md`: the open-ended prompt
+`Review this pull request: <PR url>` plus where the diff and source are. No
+checklist, required format or verdict line (ADR 0018).
 
 **File-pointer dispatch only, never inlined-diff stdin.** Tell every reviewer to Read
-the staged files itself; keep the `-p`/`--prompt` argument tiny (just the file paths +
-instructions). Piping `cat prompt diff | model` with >50KB stdin is a confirmed
+the staged files itself; the `-p`/`--prompt` argument is only the short open-ended
+prompt with the file paths. Piping `cat prompt diff | model` with >50KB stdin is a confirmed
 silent-failure mode across codex and claude -p alike (prompt-echo, 0-byte
 output, or — worst — a hallucinated review of an unrelated PR).
 
@@ -246,7 +246,7 @@ Families (full lineup):
 |---|---|---|---|
 | Codex | `codex exec -m <model>` | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
 | Direct Claude | `claude -p` | Sonnet / Opus (at least one required) | **On Anthropic Max** — required cross-family coverage; extra models are optional |
-| Gemini | `agy -p --model <newest neon id>` | One reviewer, no sub-agents — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
+| Gemini | `agy -p --model <newest neon id>` | One reviewer — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
 
 Exact invocation strings, sandbox flags, and every known write/output gotcha per
 family are in **`references/dispatch-commands.md` — read it before dispatching, do
@@ -254,11 +254,10 @@ not reconstruct flags from memory.** The short version of why this matters: wron
 flags here don't error loudly, they produce a 0-byte or hallucinated review that gets
 silently misread as "clean."
 
-Bound every reviewer to **40 minutes (2400 seconds)** and the overall wait to
-**45 minutes (2700 seconds)**, including retries. At the deadline, terminate any
-unfinished reviewer processes and their children, mark them failed, and produce a
-partial synthesis. Short subagent wrappers retain their **600-second** per-reviewer
-limit; send work needing longer directly from the orchestrator's own turn.
+Reviewers have no time limit and no limit on sub-agents (ADR 0018). Wait for
+each one to exit on its own. A reviewer that fails or runs out of quota is
+dropped: the swarm continues with the others, never waits for a quota reset and
+never pays.
 
 ### Step 5 — Verify completion and non-empty output
 
@@ -277,8 +276,8 @@ wc -c "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}"/reviews/pr${PR_NUM}
 - **A nonzero exit, empty response or missing assigned file means failed coverage.**
   Never recover a review from tool logs or partial stdout. Use the dispatch
   recipe's native final-response capture and validate its completion status.
-- Retry that leg only within the remaining reviewer and overall bounds; otherwise
-  synthesize incomplete coverage and name the failed reviewer.
+- Do not wait on a failed or out-of-quota leg; synthesize from the others and
+  name the missing reviewer.
 - Never treat missing or failed coverage as a passing review.
 
 ### Step 6 — Synthesis (you do this directly, not a subagent)
@@ -352,8 +351,8 @@ comes from the consuming repository and the operator, never from this skill.
 - `references/model-routing-and-drift.md` — the routing policy, the training-data
   eligibility gate, and the tool-version table with the drift check, so sessions
   don't re-derive flags from stale training priors.
-- `references/review-prompt-template.md` — the shared review brief text staged for
-  every reviewer in Step 3.
+- `references/review-prompt-template.md` — the shared open-ended review prompt
+  staged for every reviewer in Step 3.
 
 ## Super swarm plus architecture
 
@@ -361,12 +360,11 @@ Run this variant only when the user explicitly asks for "super swarm plus
 architecture", "super-swarm plus architecture" or "architecture super swarm".
 A plain swarm request remains a code and bug review. Select `--architecture`
 alongside the chosen `--full` or `--duo` lineup and append the architecture directive
-in `references/review-prompt-template.md` to **every** reviewer's shared brief.
+in `references/review-prompt-template.md` to **every** reviewer's shared prompt.
 
-Each reviewer critiques the changed system's architecture, proposes improvements
-or simplifications, and returns KEEP, ADJUST or REWRITE with a concrete proposal.
-The synthesis includes a separate Architecture section with verdict counts and
-each proposal. Proposals go to the operator for decision; they never automatically
+Each reviewer critiques the changed system's architecture and proposes
+improvements, simplifications or a rewrite. The synthesis includes a separate
+Architecture section with each proposal. Proposals go to the operator for decision; they never automatically
 trigger fixes or affect the code verdict or clean-synthesis condition. Reviewer
 processes may inspect source and write their assigned review, but never edit
 product code.
