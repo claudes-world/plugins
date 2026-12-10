@@ -32,8 +32,8 @@ the same line. Instead:
 - **Attribution lives inside each thread**: name the tier(s) that found it
   with their hashtags (`#codex`, `#claude-subagent`, `#sonnet-5`)
   plus severity adjudication notes when tiers disagreed. The summary body
-  lists all participating tiers. (`#gemini-flash`/`#gemini-pro` are retired;
-  Gemini/agy is out of every review session.)
+  lists all participating tiers. (Gemini findings use `#gemini`; the old
+  `#gemini-flash`/`#gemini-pro` tags are retired.)
 - **Solo dispatch exception**: when a single reviewer is dispatched alone (no
   consolidation step — e.g. a one-off codex review), that reviewer's wrapper
   posts its own inline review directly, signed with its hashtag.

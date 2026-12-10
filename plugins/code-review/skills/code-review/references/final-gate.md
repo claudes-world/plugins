@@ -2,7 +2,7 @@
 
 Use the bundled [super-swarm workflow](../../super-swarm/SKILL.md) and its dispatch
 reference for the current lineup, specialist step, CI reporting, file-pointer
-dispatch, time bounds, optional architecture variant and synthesis. Do not keep a
+dispatch, optional architecture variant and synthesis. Do not keep a
 second executable lineup here.
 
 ## Triage gate

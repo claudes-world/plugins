@@ -7,7 +7,7 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 ### Skills
 - `code-review` — the router: two review sessions (local 3-tier swarm for iteration, final-gate super-swarm for phase/security PRs), the reviewers-are-suspicions-not-mandates triage doctrine, and the pointer to pr-review-toolkit agents. References: `local-swarm.md`, `reviewer-prompts.md` and `pr-review-cycle.md`. Its `final-gate.md` reference holds triage guidance and points to the canonical `super-swarm` workflow.
 - `test-audit` moved to its own public plugin, `test-audit@claudes-world-core` (repository `claudes-world/plugins`, `plugins/test-audit`). Install that plugin to run the audit; it does not need code-review.
-- `super-swarm` — the canonical cross-family multi-model review workflow, including optional architecture critique, parallel CI and bounded background dispatch.
+- `super-swarm` — the canonical cross-family multi-model review workflow, including optional architecture critique, parallel CI and background dispatch.
 - `inline-threads` — the mandatory workflow for posting findings in every review session as consolidated, line-anchored PR threads.
 - `merge-pr` — repository-neutral merge gate: current-head review, required CI, plain-language behavior summary and repository-defined authority.
 - `compare-branches` — multi-model comparative review of two branches/approaches.
@@ -18,7 +18,7 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 
 ### Sub-agents
 - `code-review-codex` — Codex CLI reviewer (architectural/security/protocol bugs).
-- `constraint-review-codex` — mandatory per-PR new-constraint enumeration, run on the local Codex CLI (Gemini/agy is reserved for fast parsing tasks like the heteronym pass, never for reviews).
+- `constraint-review-codex` — mandatory per-PR new-constraint enumeration, run on the local Codex CLI (the constraint tier never uses Gemini/agy).
 - `super-swarm-orchestrator` — bounded wrapper for short phase reviews; long or release reviews run directly from the orchestrator.
 - `pr-round-fix` — applies triaged fix rounds in the existing PR worktree.
 
@@ -28,8 +28,8 @@ Use the isolated direct CLI recipes in the skills for every review, including
 short reviews. The general-purpose `operators.codex_exec` launcher does not
 provide the isolation this workflow requires and is not a review dispatch path.
 Codex uses a neutral runner with external tools disabled; Claude exposes only
-reading/searching tools. Gemini/agy is reserved for parsing and never dispatched
-as a reviewer. See [Codex isolation](skills/code-review/references/codex-isolation.md)
+reading/searching tools. Gemini runs as a swarm and super-swarm leg through `agy`
+(newest Neon model, see dispatch commands); it is never the constraint reviewer. See [Codex isolation](skills/code-review/references/codex-isolation.md)
 and [dispatch commands](skills/super-swarm/references/dispatch-commands.md).
 
 ## Source of truth
