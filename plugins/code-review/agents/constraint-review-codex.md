@@ -22,7 +22,7 @@ Create the scratch folder with `mkdir -p "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cach
 
 When the dispatch goes through `spawn_agent` rather than a direct CLI call: when calling `spawn_agent`, set `fork_turns: "none"` and hand the child a written handoff (brief file path plus the exact task). Omitted `fork_turns` means "all": the child re-sends the whole parent context, uncached, on every turn. Fork only when you literally want two parallel tasks that each need the current context.
 
-**Antigravity/Gemini Flash is reserved for fast parsing tasks (e.g., the heteronym pass); never for reviews.** This tier never falls back to `agy`/Gemini for any reason, including quota exhaustion — it runs on Codex or it does not run.
+**Gemini is a swarm and super-swarm leg only, never this tier.** This tier never falls back to `agy`/Gemini for any reason, including quota exhaustion — it runs on Codex or it does not run.
 
 ## What counts as a new constraint
 

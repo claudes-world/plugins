@@ -2,11 +2,10 @@
 
 ## Routing policy ([subscription routing](../../../references/review-notes.md#subscription-routing))
 
-- **Keep agy/Gemini out of the review path entirely.** Swarm-review, super-swarm,
-  and the constraint-review tier all run without it: quota exhaustion mid-review
-  produced half-completed reviews more often than it helped. Reserve
-  Antigravity/Gemini Flash for fast parsing tasks (e.g., the heteronym pass), never
-  for reviews.
+- **Gemini is a swarm-review and super-swarm leg** (restored at the owner's request, ADR 0017),
+  run through `agy` on the newest Gemini Neon model. The constraint-review tier
+  stays on Codex. On quota exhaustion continue without the Gemini leg and note it;
+  never wait for a reset, never pay.
 - Spread review spend onto flat-rate subscriptions other than Anthropic Max (Codex
   runs on the OpenAI/ChatGPT sub) instead of burning the Anthropic Max weekly quota,
   which drains disproportionately 8am–2pm ET.
@@ -51,8 +50,8 @@ Checklist for the next vendor someone is excited about:
 | Tool | Last version checked on the box | Use | Do not use |
 |---|---|---|---|
 | `codex` | `codex --version` → **0.142.5** (model-name rules verified on 0.128.0; `gpt-6.1-sol` smoke-tested on 0.159.2) | The naming rule verified on 0.128.0: bare version strings such as `gpt-5.5`/`gpt-5.4`, no `-codex`/`-pro` suffix. They are unverified against 0.142.5 but kept, because the naming grammar is unlikely to have inverted. Smoke-test a model name before its first live dispatch. Current per-model status is in `dispatch-commands.md`. | `-codex` / `-pro` suffixed names. |
-| `gemini` (free-tier CLI) | **Binary does not exist on this box.** The free-tier CLI is permanently dead (`IneligibleTierError`). | Nothing. `agy` is the sole Gemini path, and it is not a review leg. | Its flags (`--prompt-file`, `--include-directories`), including from the stale `phase-super-swarm` worktree skill. Do not resurrect them. |
-| `agy` | `agy --version` → **1.1.0**, matching the routing memory. | Fast parsing tasks only (see routing policy). | Reviews. |
+| `gemini` (free-tier CLI) | **Binary does not exist on this box.** The free-tier CLI is permanently dead (`IneligibleTierError`). | Nothing. `agy` is the sole Gemini path. | Its flags (`--prompt-file`, `--include-directories`), including from the stale `phase-super-swarm` worktree skill. Do not resurrect them. |
+| `agy` | `agy --version` → **1.1.0**, matching the routing memory. | Gemini review leg and fast parsing tasks (see routing policy and `dispatch-commands.md#gemini-through-agy`). | The constraint-review tier. |
 
 ## How to check for drift
 
