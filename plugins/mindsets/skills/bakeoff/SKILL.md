@@ -38,6 +38,8 @@ Do include:
 
 ## Judging
 - Collect links + each entrant's own 5-line concept statement; hand ALL to the human at once, unranked, with any open questions the entrants raised.
+- Judging is blind. Give the entries to the human under neutral labels (A, B, C) in a shuffled order, each with only its own entrant's concept statement. Say nothing about who made which entry: no model, codename, brief differences, or orchestrator commentary on any entry.
+- Reveal who was who only after the human has judged, and only if asked.
 - Your synthesis ("A's grouping + C's linking") comes only after the human's first reaction, and as a proposal for a revision round — one round, not piecemeal edits.
 
 ## Closing rule
