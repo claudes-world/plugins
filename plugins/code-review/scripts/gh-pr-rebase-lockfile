@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# gh-pr-rebase-lockfile: resolve a conflicted pnpm-lock.yaml after a sibling
+# PR merged into the base branch.
+#
+# Usage:
+#   gh-pr-rebase-lockfile                          # use the current branch
+#   gh-pr-rebase-lockfile <branch>                 # must match the current branch
+#   gh-pr-rebase-lockfile --base <base>            # override base (default: dev)
+#   gh-pr-rebase-lockfile --help
+#
+# Steps:
+#   1. Checks the worktree is on the branch to update.
+#   2. Fetches the base branch.
+#   3. Merge without committing; resolve only lockfile conflicts from the base.
+#   4. pnpm install to restore the branch's own dependencies.
+#   5. Stages pnpm-lock.yaml and any package.json pnpm changed.
+#   6. Commits with a chore(lockfile) message and prints the new HEAD.
+#
+#   It does not push. Check the commit (`git show HEAD --stat`), then push.
+#
+# When two open PRs both change pnpm-lock.yaml and one merges, the other
+# conflicts. Taking the base's lockfile and re-running pnpm install
+# re-adds the branch's dependencies cleanly.
+#
+# pnpm projects only.
+
+set -euo pipefail
+
+show_help() {
+  sed -n '2,/^$/p' "$0" | sed 's/^# \?//'
+  exit 0
+}
+
+BASE="dev"
+BRANCH=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --help|-h)
+      show_help
+      ;;
+    --base)
+      shift
+      BASE="${1:-}"
+      [ -z "$BASE" ] && { echo "error: --base requires a branch name" >&2; exit 2; }
+      shift
+      ;;
+    --base=*)
+      BASE="${1#--base=}"
+      shift
+      ;;
+    -*)
+      echo "error: unknown flag: $1" >&2
+      exit 2
+      ;;
+    *)
+      [ -z "$BRANCH" ] && BRANCH="$1" || { echo "error: unexpected argument: $1" >&2; exit 2; }
+      shift
+      ;;
+  esac
+done
+
+# Detect or verify the working branch.
+CURRENT_BRANCH=$(git branch --show-current 2>/dev/null || true)
+if [ -z "$BRANCH" ]; then
+  BRANCH="$CURRENT_BRANCH"
+  if [ -z "$BRANCH" ]; then
+    echo "error: not on a branch and no branch argument given" >&2
+    exit 3
+  fi
+elif [ "$BRANCH" != "$CURRENT_BRANCH" ]; then
+  echo "error: working tree is on '$CURRENT_BRANCH', not '$BRANCH'." >&2
+  echo "  cd into a worktree on '$BRANCH' and try again, or omit the branch arg" >&2
+  echo "  to use the current branch." >&2
+  exit 4
+fi
+
+# Refuse to run on the base branch itself.
+if [ "$BRANCH" = "$BASE" ]; then
+  echo "error: refusing to rebase '$BASE' onto itself" >&2
+  exit 5
+fi
+
+# Do not mistake an earlier merge's conflicts for this invocation's merge.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  echo "error: an existing merge is in progress; finish or abort it first." >&2
+  exit 10
+fi
+
+# Allow only the exact root lockfile; similar names are unrelated changes.
+DIRTY_OTHER=false
+while IFS= read -r -d '' STATUS_ENTRY; do
+  case "${STATUS_ENTRY:0:2}" in
+    *R*|*C*) DIRTY_OTHER=true; break ;;
+  esac
+  if [ "${STATUS_ENTRY:3}" != "pnpm-lock.yaml" ]; then
+    DIRTY_OTHER=true
+    break
+  fi
+done < <(git status --porcelain=v1 -z)
+if [ "$DIRTY_OTHER" = true ]; then
+  echo "error: working tree has uncommitted changes other than the root lockfile." >&2
+  echo "  Commit or stash them before running this." >&2
+  exit 6
+fi
+
+# Refuse to run if pnpm-lock.yaml doesn't exist (not a pnpm project).
+if [ ! -f pnpm-lock.yaml ]; then
+  echo "error: no pnpm-lock.yaml in current directory — not a pnpm project?" >&2
+  exit 7
+fi
+
+echo "Rebasing lockfile on '$BRANCH' against 'origin/$BASE'..."
+
+# Fetch latest base.
+git fetch origin "$BASE" 2>&1 | tail -3
+
+# Leave source conflicts visible; never resolve the whole merge with -X theirs.
+if ! git merge "origin/$BASE" --no-commit --no-ff; then
+  CONFLICTS=$(git diff --name-only --diff-filter=U)
+  if [ "$CONFLICTS" != "pnpm-lock.yaml" ]; then
+    echo "error: non-lockfile merge conflicts; resolve or abort the merge manually." >&2
+    exit 8
+  fi
+  git checkout --theirs -- pnpm-lock.yaml
+  git add pnpm-lock.yaml
+fi
+
+# Re-install to restore branch-specific deps that may have been clobbered.
+echo "→ pnpm install"
+if ! pnpm install --silent 2>&1 | tail -5; then
+  echo "error: pnpm install failed. Inspect and retry manually." >&2
+  exit 9
+fi
+
+# Stage and commit any lockfile or package.json changes.
+git add pnpm-lock.yaml 2>/dev/null || true
+git add 'apps/**/package.json' 2>/dev/null || true
+git add 'package.json' 2>/dev/null || true
+
+if git diff --cached --quiet && ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  echo
+  echo "No lockfile delta to commit — branch already in sync with $BASE."
+  exit 0
+fi
+
+git commit -m "chore(lockfile): re-sync after merge from $BASE
+
+Resolves DIRTY state caused by a sibling PR merging to $BASE while
+this branch was open. Resolved only lockfile conflicts from the base,
+then ran pnpm install to restore branch-specific dependencies."
+
+NEW_SHA=$(git rev-parse --short HEAD)
+echo
+echo "Lockfile rebased. New HEAD: $NEW_SHA"
+echo
+echo "Next: verify the commit looks right, then push:"
+echo "  git show HEAD --stat"
+echo "  git push origin $BRANCH"

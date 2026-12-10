@@ -1,0 +1,23 @@
+{
+  "name": "code-review",
+  "version": "1.0.0",
+  "description": "Portable pull-request review skills, cross-family swarm reviews, inline findings, branch comparison and repository-aware merge gates.",
+  "author": {
+    "name": "Claude's World"
+  },
+  "keywords": [
+    "code-review",
+    "swarm",
+    "multi-model",
+    "merge",
+    "pull-request",
+    "reviewers"
+  ],
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Code Review",
+    "shortDescription": "Portable PR review and swarm gates",
+    "defaultPrompt": "Review this pull request using the configured review workflow."
+  }
+}
