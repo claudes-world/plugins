@@ -1,6 +1,6 @@
 ---
 name: bakeoff
-description: "Re-trigger the bake-off mindset whenever you are about to brief several agents/models to produce competing designs, mockups, drafts, or approaches for the human to judge ('bake-off', 'give me N drafts', 'brainstorm interface ideas', 'competition'). The orchestrator's job is to transmit the HUMAN'S brief and materials, trigger high effort, and get out of the way — never to add design philosophies, feature lists, examples, references to existing patterns, or per-entrant 'angles'. Use before writing any entrant prompt; re-invoke if you notice yourself steering. Do NOT use for verification swarms or implementation dispatch, where precise specification is the point."
+description: "MUST load before writing any prompt for a bake-off entrant. Triggers: bake-off, entrants, competing designs/mockups/drafts, 'N versions', 'give me N drafts', redesign competitions, brainstorming several takes for the human to judge. Load it even if it was loaded earlier in the session or before a context summary; re-invoke whenever you notice yourself steering. Do NOT use for verification swarms or implementation dispatch, where precise specification is the point."
 user_invocable: true
 argument-hint: "[what is being baked off]"
 ---
@@ -11,26 +11,28 @@ A bake-off mines for ideas. Every instruction the orchestrator adds beyond the h
 
 ## The rule
 
-**The prompt is: the human's brief (near-verbatim) + the materials + the effort trigger + the competition framing. Nothing else.**
+**The entrant prompt is: what to make + the human's own words for what good looks like + the deliverable format, publish command and private directory + the competition/effort framing. Nothing else.**
 
-Do NOT add:
-- a design philosophy, "angle", or persona per entrant ("you are the chat-first one", "make it a timeline");
-- feature requirements the human did not state (replay, filters, a specific widget) — if the human named a widget, pass it through; do not invent siblings;
-- examples, sketches, reference apps, or words that carry a pattern ("like Telegram", "terminal-style", "cards");
-- rules distilled from your own analysis (a "viewer contract", a checklist) — hand over the raw schema/data and say the analysis is optional and opinionated;
-- a preferred structure for the deliverable beyond the format constraints that make it viewable (self-contained file, size cap, works at the target width).
+This is a technical challenge, as in the Great British Bake Off: the bakers get a short instruction and no recipe, and each uses their own skills and judgment. An entrant handed a reference is just copying it.
 
-Do add:
-- the human's words for what good looks like ("glanceable", "smooth touch", "connecting lines on a timeline") exactly as said;
+Nothing to look at. Do NOT hand entrants:
+- source code paths, existing pages or screenshots, previously chosen or winning designs, reference apps, data schemas, or feature lists — unless the human hands over that exact material for the entrants;
+- a design philosophy, "angle", or persona per entrant ("you are the chat-first one");
+- feature requirements the human did not state; if the human named a widget, pass it through, do not invent siblings;
+- examples or words that carry a pattern ("like Telegram", "terminal-style", "cards");
+- rules distilled from your own analysis (a "contract", a checklist) or a preferred structure beyond the format constraints that make the deliverable viewable (self-contained file, size cap, target width).
+
+Do include:
+- the human's words for what good looks like ("compact, easy to read, good data organization, Nord meets Tokyo Night") exactly as said, and nothing you added;
 - the effort trigger: "plan first, take extra time, think about every piece of good design, go above and beyond, this is a competition";
-- permission to exceed: "multiple pages/views welcome if you have more ideas";
-- isolation: each entrant works in its own directory and is told not to look at other entrants; separate publish slugs;
+- permission to exceed (multiple pages/views welcome) and to use their own skills;
+- isolation: each entrant works in its own private directory, is told not to look at other entrants, and has a separate publish slug;
 - the product-voice rule (no "mock/demo/sample" on the artifact).
 
 ## Field shape
 - Mix models when asked (e.g. 2 Opus and 1 Codex at xhigh) — model diversity is part of the mining.
 - Two or three entrants; never more than three. More entrants are hard to compare and may never get judged.
-- On a feature space the human already knows, first give them a short text inventory of the features to discuss, then brief the entrants. The inventory is for the human; it never goes into the entrant brief.
+- On a feature space the human already knows, you may first give them a short text inventory to discuss. The inventory is for the human; it never goes into the entrant brief.
 - Identical brief to every entrant. If you must differ anything, differ only the codename.
 - Run entrants in parallel in PRIVATE, uniquely named directories (e.g. `/tmp/<entrant>-<random>/`) — never the session scratchpad, which is shared by all of one session's subagents. Tell each entrant explicitly.
 
