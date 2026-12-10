@@ -27,6 +27,7 @@ git diff "$BASE_REF" > "$DIFF_FILE"
 # PR mode uses this block instead of the pre-push block:
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 HEAD_SHA=$(gh pr view "$PR_NUM" --repo "$REPO" --json headRefOid -q .headRefOid)
+PR_URL=$(gh pr view "$PR_NUM" --repo "$REPO" --json url -q .url)
 # Verify origin belongs to REPO; otherwise fetch the repository's explicit URL.
 git fetch origin "pull/$PR_NUM/head"
 REVIEW_WORKTREE="$RUN_DIR/source"
@@ -47,7 +48,17 @@ Write `$RUN_DIR/brief.md` with the open-ended prompt from the
 `Review this pull request: <PR url>` (pre-push mode: `Review this change`), plus
 one line naming `$DIFF_FILE` and `REVIEW_WORKTREE`. No checklist, required format
 or verdict line. Record the head and diff hash in the run directory, not the
-prompt. Every tier gets this same prompt.
+prompt. Every tier gets this same prompt. Write it with the values filled in, so
+no tier receives a literal `$PR_URL`:
+
+```bash
+cat > "$RUN_DIR/brief.md" <<EOF
+Review this pull request: $PR_URL
+The diff is at $DIFF_FILE and the source is checked out at $REVIEW_WORKTREE.
+EOF
+```
+
+In pre-push mode the first line is `Review this change` instead.
 
 ## Dispatch concurrently
 

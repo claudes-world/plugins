@@ -29,12 +29,12 @@ model names in old artifacts are not an availability guarantee.
 version into a skill, brief or report. Find the id at dispatch time:
 
 ```bash
-MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-.*-neon-' | grep -E -- '-(high|xhigh|medium|low)$' | sort -V | tail -1)
+GEMINI_MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-.*-neon-' | grep -E -- '-(high|xhigh|medium|low)$' | sort -V | tail -1)
 ```
 
 Pick the effort suffix per task (`low`/`medium`/`high`/`xhigh`); `sort -V` ranks
 the version, so choose the suffix explicitly when the default is not wanted:
-`MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-[0-9.]+-neon-high$' | sort -V | tail -1)`.
+`GEMINI_MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-[0-9.]+-neon-high$' | sort -V | tail -1)`.
 
 The prompt is the same staged file the other legs get. The reply on stdout is the
 review; stderr goes to its own log file.
@@ -44,7 +44,7 @@ mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${
 PROMPT_FILE="$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt"
 OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-gemini.md"
 LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/gemini.log"
-agy -p "$(cat "$PROMPT_FILE")" --model "$MODEL" --dangerously-skip-permissions \
+agy -p "$(cat "$PROMPT_FILE")" --model "$GEMINI_MODEL" --dangerously-skip-permissions \
     </dev/null > "$OUT" 2> "$LOG"
 ```
 

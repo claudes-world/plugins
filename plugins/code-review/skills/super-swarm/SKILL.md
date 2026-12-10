@@ -190,7 +190,17 @@ gh pr view "$PR_NUM" --json title,body,headRefOid > "${CODE_REVIEW_SCRATCH_DIR:-
 Build `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt` from
 `references/review-prompt-template.md`: the open-ended prompt
 `Review this pull request: <PR url>` plus where the diff and source are. No
-checklist, required format or verdict line (ADR 0018).
+checklist, required format or verdict line (ADR 0018). Write it with the values
+filled in; the unquoted heredoc expands them, so no reviewer ever receives a
+literal `$PR_URL`:
+
+```bash
+cat > "${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt" <<EOF
+Review this pull request: $PR_URL
+
+The diff is at $CODE_REVIEW_SCRATCH_DIR/swarm-diff-$PR_NUM.txt and the source at head $HEAD_SHA is checked out at $CODE_REVIEW_SCRATCH_DIR/source.
+EOF
+```
 
 **File-pointer dispatch only, never inlined-diff stdin.** Tell every reviewer to Read
 the staged files itself; the `-p`/`--prompt` argument is only the short open-ended
@@ -209,20 +219,19 @@ task). Omitted `fork_turns` means "all": the child re-sends the whole parent con
 uncached, on every turn. Fork only when you literally want two parallel tasks that each
 need the current context.
 
-**Dispatch from the ORCHESTRATOR'S OWN TURN whenever a reviewer may run longer
-than 600 seconds — which is every deep pass and every main-release gate.** This
-is a correctness requirement, not a preference, and the two contexts are not
-interchangeable.
-
-The `super-swarm-orchestrator` subagent remains supported for **short phase
-reviews only**, where each reviewer fits inside a bounded foreground call. It
-cannot serve a `dev → main` gate: on one release gate the two deepest
+**Dispatch every reviewer from the ORCHESTRATOR'S OWN TURN** with
+`run_in_background: true`. Reviewers have no time limit, and the orchestrator's
+own turn is the only context that lets a reviewer run until it exits. This is a
+correctness requirement, not a preference. On one release gate the two deepest
 reviewers ran 727s and 827s, and those were the passes that found the
-release-blocking defects. Anything that might exceed the bound belongs in the
-orchestrator's own turn.
+release-blocking defects.
+
+The `super-swarm-orchestrator` subagent dispatches from inside a subagent, where a
+foreground call ends at 600 seconds; a reviewer that runs longer is cut short.
+Dispatching from your own turn avoids that.
 
 - **Main loop + `run_in_background`** — correct. The harness re-invokes the main
-  loop when a background task exits, so a 20-40 minute reviewer is fine. This
+  loop when a background task exits, however long the reviewer runs. This
   pattern has been validated 4-for-4.
 - **Subagent + long dispatch** — broken. The harness does not reliably re-invoke a
   subagent when work it spawned finishes, and the subagent hits its own turn
@@ -236,9 +245,9 @@ spawned wrappers that produced **zero** sidechain lines and zero tool calls.
 and [long running reviewers](../../references/review-notes.md#long-running-reviewers) records four
 reproductions (640s, 654s, 643s, 695s), every one silently "completed".
 
-Note the ceiling asymmetry that makes foreground-inside-a-subagent no escape
-either: a foreground Bash call is capped at 600s, but deep reviews want 900s. That
-trades silent zero-output for silent truncation — the same lie, quieter.
+Foreground-inside-a-subagent is no escape either: the foreground call ends at
+600s and cuts a longer review short. That trades silent zero-output for silent
+truncation — the same lie, quieter.
 
 Families (full lineup):
 

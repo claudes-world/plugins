@@ -1,7 +1,9 @@
 # Shared review prompt
 
 Stage this at `${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/swarm-prompt-${PR_NUM}.txt` in Step 3. Every
-reviewer in every family gets this same prompt.
+reviewer in every family gets this same prompt. Write it with the variables
+expanded (the unquoted heredoc in SKILL.md Step 3); the dispatch recipes send the
+file as-is with `$(cat ...)`, so a literal `$PR_URL` would reach the reviewer.
 
 ```
 Review this pull request: $PR_URL
