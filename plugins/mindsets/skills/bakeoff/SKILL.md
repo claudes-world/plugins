@@ -37,8 +37,8 @@ Do include:
 - Run entrants in parallel in PRIVATE, uniquely named directories (e.g. `/tmp/<entrant>-<random>/`) — never the session scratchpad, which is shared by all of one session's subagents. Tell each entrant explicitly.
 
 ## Judging
-- Collect links + each entrant's own 5-line concept statement; hand ALL to the human at once, unranked, with any open questions the entrants raised.
-- Judging is blind. Give the entries to the human under neutral labels (A, B, C) in a shuffled order, each with only its own entrant's concept statement. Say nothing about who made which entry: no model, codename, brief differences, or orchestrator commentary on any entry.
+- Give each entrant a random codename that says nothing about its model or brief; the codename is its neutral label, so slugs and paths carrying it are fine. Keep a private codename -> entrant record for the reveal and the revision round.
+- Judging is blind. Hand ALL entries to the human at once, unranked, in a shuffled order, each with its link, its own 5-line concept statement and the open questions it raised. Strip anything in a statement or question that names its model, brief or another entrant. Say nothing about who made which entry: no model, brief differences, or orchestrator commentary on any entry.
 - Reveal who was who only after the human has judged, and only if asked.
 - Your synthesis ("A's grouping + C's linking") comes only after the human's first reaction, and as a proposal for a revision round — one round, not piecemeal edits.
 
