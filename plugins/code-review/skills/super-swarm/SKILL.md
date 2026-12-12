@@ -106,7 +106,7 @@ by diff size and risk; each Codex model runs as a separate reviewer:
 |---|---|
 | Small | `gpt-6.1-sol` |
 | Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-| Heavy / risky, and every full super-swarm | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol` |
+| Heavy / risky, and every full super-swarm | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
 
 A full-lineup run below is always the heavy tier on the Codex leg.
 
@@ -253,7 +253,7 @@ Families (full lineup):
 
 | Family | CLI | Models | Off/On Max quota |
 |---|---|---|---|
-| Codex | `codex exec -m <model>` | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
+| Codex | `codex exec -m <model>` | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
 | Direct Claude | `claude -p` | Sonnet / Opus (at least one required) | **On Anthropic Max** — required cross-family coverage; extra models are optional |
 | Gemini | `agy -p --model <newest neon id>` | One reviewer — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
 

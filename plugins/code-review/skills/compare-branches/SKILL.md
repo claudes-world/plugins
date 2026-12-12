@@ -44,7 +44,7 @@ for the same known handoff defect.
 
 ## Choose reviewers and balance order
 
-Use the heavy Codex tier: `gpt-6-astra`, `gpt-5.6-sol`, and `gpt-6.1-sol`, each
+Use the heavy Codex tier: `gpt-6.3-astra`, `gpt-6.2-sol`, and `gpt-5.6-sol`, each
 independently. For a small low-risk comparison, medium uses the latter two.
 Include at least one independently dispatched Claude Opus or Sonnet reviewer.
 Select model IDs supported by the user's authorized subscription and current CLI;

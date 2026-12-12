@@ -12,7 +12,10 @@ through stdin or reconstruct flags from old review logs.
 |---|---|
 | Small / duo | `gpt-6.1-sol` |
 | Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-| Heavy / full | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol` |
+| Heavy / full | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
+
+The heavy lineup was smoke-tested on Codex CLI 0.177.3.
+`gpt-6.3-astra` requires Codex CLI 0.177 or newer.
 
 Each selected model is an independent reviewer. Every cross-family full or duo
 run also includes at least one Claude reviewer. Additional Claude models are

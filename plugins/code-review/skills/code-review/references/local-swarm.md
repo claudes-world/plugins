@@ -71,7 +71,7 @@ In pre-push mode the first line is `Review this change` instead.
    consolidates all PR comments.
 2. **Codex**: use the bundled `code-review-codex` agent or the direct recipe below.
    Small: `gpt-6.1-sol`; medium: `gpt-5.6-sol` plus `gpt-6.1-sol`; heavy/risky:
-   `gpt-6-astra` plus both Sol models. Each model is an independent reviewer with
+   `gpt-6.3-astra` plus `gpt-6.2-sol` and `gpt-5.6-sol`. Each model is an independent reviewer with
    a distinct `$RUN_DIR/tier2-<model>.md` output; always pin `-m`.
 3. **Direct Claude Sonnet**: use the noninteractive recipe below and write
    `$RUN_DIR/tier3.md`. This provides a separate Claude model lens from the subagent.
