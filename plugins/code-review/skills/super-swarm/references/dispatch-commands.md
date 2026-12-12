@@ -16,7 +16,9 @@ through stdin or reconstruct flags from old review logs.
 
 The heavy lineup was smoke-tested on Codex CLI 0.177.3.
 `gpt-6.3-astra` requires Codex CLI 0.177 or newer. Check `codex --version`
-before launching a heavy-tier review so an older CLI is caught in preflight.
+before launching a heavy-tier review. On an older CLI, report Astra as unavailable
+through the existing incident handling and mark the heavy review incomplete. Other
+eligible reviewers can still run.
 
 Each selected model is an independent reviewer. Every cross-family full or duo
 run also includes at least one Claude reviewer. Additional Claude models are
