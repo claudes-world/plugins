@@ -53,17 +53,17 @@ the report. Never wait for a reset and never pay. This is a degrade, not a gate.
 ## Grok
 
 Run one Grok reviewer in the full super-swarm. Run it from the orchestrator's
-turn in parallel with the other reviewers. Use the staged prompt and the isolated
-PR worktree.
+turn in parallel with the other reviewers. Start Grok in the run directory and
+use the staged prompt's paths to the isolated source and diff. Capture its final
+response on stdout.
 
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
 OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-grok.md"
 LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/grok.log"
-grok -p "$(cat "$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt")
-Write your review to $OUT." \
-    --cwd "$CODE_REVIEW_SCRATCH_DIR/source" --always-approve --reasoning-effort high \
-    </dev/null > "$LOG" 2>&1
+grok -p "$(cat "$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt")" \
+    --cwd "$CODE_REVIEW_SCRATCH_DIR" --always-approve --reasoning-effort high \
+    </dev/null > "$OUT" 2> "$LOG"
 ```
 
 If the review fails, record the missing leg in the consolidation.
