@@ -3,7 +3,7 @@
 ## Routing policy ([subscription routing](../../../references/review-notes.md#subscription-routing))
 
 - **Gemini is a swarm-review and super-swarm leg** (restored at the owner's request, ADR 0017),
-  run through `agy` on the newest Gemini Neon model. The constraint-review tier
+  run through sandboxed `agy`. The constraint-review tier
   stays on Codex. On quota exhaustion continue without the Gemini leg and note it;
   never wait for a reset, never pay.
 - Spread review spend onto flat-rate subscriptions other than Anthropic Max (Codex

@@ -47,8 +47,6 @@ for the same known handoff defect.
 Use the heavy Codex tier: `gpt-6.3-astra`, `gpt-6.2-sol`, and `gpt-5.6-sol`, each
 independently. For a small low-risk comparison, medium uses `gpt-5.6-sol` and
 `gpt-6.1-sol`.
-Before a heavy-tier dispatch, verify the Codex CLI version against the
-[Astra minimum](../super-swarm/references/dispatch-commands.md).
 Include at least one independently dispatched Claude Opus or Sonnet reviewer.
 Select model IDs supported by the user's authorized subscription and current CLI;
 always pass the model explicitly. Gemini/agy is reserved for parsing.

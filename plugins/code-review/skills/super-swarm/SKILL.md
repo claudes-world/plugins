@@ -35,8 +35,8 @@ before it is called "green" and handed to the operator.
 - **Non-privileged, small, low-risk PRs → specialists + scaled-down duo** (2 reviewers)
   is enough. Don't burn 6-model quota on a docs typo fix.
 
-**Gemini is a leg of this swarm and of swarm-review**, run through `agy` on the
-newest Gemini Neon model (invocation in `references/dispatch-commands.md`). If Gemini
+**Gemini is a leg of this swarm and of swarm-review**, run through sandboxed
+`agy` (invocation in `references/dispatch-commands.md`). If Gemini
 quota runs out mid-swarm, continue without that leg and note it in the report; never
 wait for a reset and never pay. This is a degrade, not a gate. The constraint review
 stays on Codex.
@@ -112,7 +112,7 @@ A full-lineup run below is always the heavy tier on the Codex leg.
 
 - **Full lineup** (default for privileged/security/architectural, or ≥500 LOC net new,
   or a new surface: new service/contract/auth path/sponsor adapter): all families
-  below (Codex + Claude, plus Gemini through `agy`, plus Grok where already present). For the exact model list, read
+  below (Codex + Claude, plus Gemini through `agy`, plus Grok). For the exact model list, read
   `references/dispatch-commands.md` — it is the single authority on which models
   are in the lineup, and restating a count here is how the numbers drifted apart
   in the first place.
@@ -125,9 +125,6 @@ A full-lineup run below is always the heavy tier on the Codex leg.
   full (asymmetric cost: a missed HIGH ships a bug; an extra review round is cheap).
 
 ### Step 2 — Pre-flight (before dispatching any model)
-
-For the heavy tier, verify `codex --version` meets the Astra minimum in
-[dispatch-commands.md](references/dispatch-commands.md).
 
 Resolve the repository and PR, then allocate a fresh run directory under the
 configured cache. Narrow the existing `CODE_REVIEW_SCRATCH_DIR` setting to that run
@@ -258,7 +255,8 @@ Families (full lineup):
 |---|---|---|---|
 | Codex | `codex exec -m <model>` | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
 | Direct Claude | `claude -p` | Sonnet / Opus (at least one required) | **On Anthropic Max** — required cross-family coverage; extra models are optional |
-| Gemini | `agy -p --model <newest neon id>` | One reviewer — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
+| Gemini | `agy -p --model gemini-4-neon-xhigh --sandbox` | One reviewer — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
+| Grok | `grok -p` | One reviewer, high reasoning effort | Off Max |
 
 Exact invocation strings, sandbox flags, and every known write/output gotcha per
 family are in **`references/dispatch-commands.md` — read it before dispatching, do
