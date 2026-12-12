@@ -28,15 +28,15 @@ model names in old artifacts are not an availability guarantee.
 
 ## Gemini through agy
 
-Use the open-ended prompt below. The reply on stdout is the review. Stderr goes
+Use the staged open-ended prompt. The reply on stdout is the review. Stderr goes
 to its own log file.
 
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
-PR_URL=$(gh pr view "$PR_NUM" --json url -q .url)
+PROMPT_FILE="$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt"
 OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-gemini.md"
 LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/gemini.log"
-agy -p "Review this pull request: $PR_URL" --model gemini-4-neon-xhigh --sandbox \
+agy -p "$(cat "$PROMPT_FILE")" --model gemini-4-neon-xhigh --sandbox \
     </dev/null > "$OUT" 2> "$LOG"
 ```
 
@@ -53,15 +53,16 @@ the report. Never wait for a reset and never pay. This is a degrade, not a gate.
 ## Grok
 
 Run one Grok reviewer in the full super-swarm. Run it from the orchestrator's
-turn in parallel with the other reviewers. Use the isolated PR worktree as
-`REVIEW_WORKTREE`.
+turn in parallel with the other reviewers. Use the staged prompt and the isolated
+PR worktree.
 
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
 OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-grok.md"
 LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/grok.log"
-grok -p "Review this pull request: $PR_URL. Write your review to $OUT." \
-    --cwd "$REVIEW_WORKTREE" --always-approve --reasoning-effort high \
+grok -p "$(cat "$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt")
+Write your review to $OUT." \
+    --cwd "$CODE_REVIEW_SCRATCH_DIR/source" --always-approve --reasoning-effort high \
     </dev/null > "$LOG" 2>&1
 ```
 
