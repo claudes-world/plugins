@@ -38,6 +38,9 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    directory. `MODEL`, `REVIEW_TIMEOUT`, `REVIEW_WORKTREE`, `REVIEW_PROMPT`,
    `REVIEW_RESPONSE` and `REVIEW_LOG` are values resolved from the dispatch and
    timeout table below.
+   Before launching `gpt-6.3-astra`, verify `codex --version` meets the
+   [Astra minimum](../skills/super-swarm/references/dispatch-commands.md).
+   Report an older CLI as unavailable coverage.
    ```bash
    if timeout --signal=TERM --kill-after=10s "$REVIEW_TIMEOUT" \
        codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
