@@ -89,7 +89,7 @@
     {
       "name": "mindsets",
       "description": "Operating-mode skills that re-trigger the right cognitive stance for a session: researcher (generative exploration), mechanic (keep-alive / operator execution discipline), and bakeoff (undirected multi-entrant competitions for idea mining).",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "author": {
         "name": "Claude's World"
       },
