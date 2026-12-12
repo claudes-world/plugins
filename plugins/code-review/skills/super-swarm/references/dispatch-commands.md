@@ -62,7 +62,7 @@ mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${
 OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-grok.md"
 LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/grok.log"
 grok -p "$(cat "$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt")" \
-    --cwd "$CODE_REVIEW_SCRATCH_DIR" --always-approve --reasoning-effort high \
+    --cwd "$CODE_REVIEW_SCRATCH_DIR" --sandbox enabled --always-approve --reasoning-effort high \
     </dev/null > "$OUT" 2> "$LOG"
 ```
 

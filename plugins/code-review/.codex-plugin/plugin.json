@@ -1,6 +1,6 @@
 {
   "name": "code-review",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Portable pull-request review skills, cross-family swarm reviews, inline findings, branch comparison and repository-aware merge gates.",
   "author": {
     "name": "Claude's World"
