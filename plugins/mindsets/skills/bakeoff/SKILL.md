@@ -27,6 +27,7 @@ Do include:
 - the effort trigger: "plan first, take extra time, think about every piece of good design, go above and beyond, this is a competition";
 - permission to exceed (multiple pages/views welcome) and to use their own skills;
 - isolation: each entrant works in its own private directory, is told not to look at other entrants, and has a separate publish slug;
+- each entrant’s page `<title>` starts with its codename (e.g. `Fir · Health bake-off`) so you can tell minimized pages apart in Telegram;
 - the product-voice rule (no "mock/demo/sample" on the artifact).
 
 ## Field shape
