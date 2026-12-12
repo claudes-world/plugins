@@ -73,6 +73,8 @@ In pre-push mode the first line is `Review this change` instead.
    Small: `gpt-6.1-sol`; medium: `gpt-5.6-sol` plus `gpt-6.1-sol`; heavy/risky:
    `gpt-6.3-astra` plus `gpt-6.2-sol` and `gpt-5.6-sol`. Each model is an independent reviewer with
    a distinct `$RUN_DIR/tier2-<model>.md` output; always pin `-m`.
+   Before a heavy-tier dispatch, verify the Codex CLI version against the
+   [Astra minimum](../../super-swarm/references/dispatch-commands.md).
 3. **Direct Claude Sonnet**: use the noninteractive recipe below and write
    `$RUN_DIR/tier3.md`. This provides a separate Claude model lens from the subagent.
 4. **Gemini**: use the `agy` recipe below with `GEMINI_MODEL` chosen as in

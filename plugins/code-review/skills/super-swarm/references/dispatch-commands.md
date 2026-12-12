@@ -15,7 +15,8 @@ through stdin or reconstruct flags from old review logs.
 | Heavy / full | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
 
 The heavy lineup was smoke-tested on Codex CLI 0.177.3.
-`gpt-6.3-astra` requires Codex CLI 0.177 or newer.
+`gpt-6.3-astra` requires Codex CLI 0.177 or newer. Check `codex --version`
+before launching a heavy-tier review so an older CLI is caught in preflight.
 
 Each selected model is an independent reviewer. Every cross-family full or duo
 run also includes at least one Claude reviewer. Additional Claude models are

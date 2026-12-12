@@ -126,6 +126,9 @@ A full-lineup run below is always the heavy tier on the Codex leg.
 
 ### Step 2 — Pre-flight (before dispatching any model)
 
+For the heavy tier, verify `codex --version` meets the Astra minimum in
+[dispatch-commands.md](references/dispatch-commands.md).
+
 Resolve the repository and PR, then allocate a fresh run directory under the
 configured cache. Narrow the existing `CODE_REVIEW_SCRATCH_DIR` setting to that run
 and export it so every canonical dispatch inherits the same isolated inputs.
