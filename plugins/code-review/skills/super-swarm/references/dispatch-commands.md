@@ -12,7 +12,10 @@ through stdin or reconstruct flags from old review logs.
 |---|---|
 | Small / duo | `gpt-6.1-sol` |
 | Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-| Heavy / full | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol` |
+| Heavy / full | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
+
+The heavy lineup was smoke-tested on Codex CLI 0.177.3.
+`gpt-6.3-astra` requires Codex CLI 0.177 or newer.
 
 Each selected model is an independent reviewer. Every cross-family full or duo
 run also includes at least one Claude reviewer. Additional Claude models are
@@ -25,26 +28,15 @@ model names in old artifacts are not an availability guarantee.
 
 ## Gemini through agy
 
-"Gemini" means the newest Gemini Neon model family. Never write an exact model
-version into a skill, brief or report. Find the id at dispatch time:
-
-```bash
-GEMINI_MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-.*-neon-' | grep -E -- '-(high|xhigh|medium|low)$' | sort -V | tail -1)
-```
-
-Pick the effort suffix per task (`low`/`medium`/`high`/`xhigh`); `sort -V` ranks
-the version, so choose the suffix explicitly when the default is not wanted:
-`GEMINI_MODEL=$(agy models | awk '{print $1}' | grep -E '^gemini-[0-9.]+-neon-high$' | sort -V | tail -1)`.
-
-The prompt is the same staged file the other legs get. The reply on stdout is the
-review; stderr goes to its own log file.
+Use the staged open-ended prompt. The reply on stdout is the review. Stderr goes
+to its own log file.
 
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
 PROMPT_FILE="$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt"
 OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-gemini.md"
 LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/gemini.log"
-agy -p "$(cat "$PROMPT_FILE")" --model "$GEMINI_MODEL" --dangerously-skip-permissions \
+agy -p "$(cat "$PROMPT_FILE")" --model gemini-4-neon-xhigh --sandbox \
     </dev/null > "$OUT" 2> "$LOG"
 ```
 
@@ -52,8 +44,29 @@ Run it in the background from the orchestrator turn like the other legs, with
 stdin closed. Do not use the operators `agy_ask` MCP tool; it only offers older
 models.
 
+If a headless run stalls on a permission prompt, retry with
+`--sandbox --dangerously-skip-permissions`.
+
 When Gemini quota runs out mid-swarm, continue without this leg and note it in
 the report. Never wait for a reset and never pay. This is a degrade, not a gate.
+
+## Grok
+
+Run one Grok reviewer in the full super-swarm. Run it from the orchestrator's
+turn in parallel with the other reviewers. Start Grok in the run directory and
+use the staged prompt's paths to the isolated source and diff. Capture its final
+response on stdout.
+
+```bash
+mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
+OUT="$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-grok.md"
+LOG="$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/grok.log"
+grok -p "$(cat "$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt")" \
+    --cwd "$CODE_REVIEW_SCRATCH_DIR" --always-approve --reasoning-effort high \
+    </dev/null > "$OUT" 2> "$LOG"
+```
+
+If the review fails, record the missing leg in the consolidation.
 
 ## Codex: capture the final response separately
 

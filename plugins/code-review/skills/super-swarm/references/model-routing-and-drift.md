@@ -3,7 +3,7 @@
 ## Routing policy ([subscription routing](../../../references/review-notes.md#subscription-routing))
 
 - **Gemini is a swarm-review and super-swarm leg** (restored at the owner's request, ADR 0017),
-  run through `agy` on the newest Gemini Neon model. The constraint-review tier
+  run through sandboxed `agy`. The constraint-review tier
   stays on Codex. On quota exhaustion continue without the Gemini leg and note it;
   never wait for a reset, never pay.
 - Spread review spend onto flat-rate subscriptions other than Anthropic Max (Codex
@@ -49,7 +49,7 @@ Checklist for the next vendor someone is excited about:
 
 | Tool | Last version checked on the box | Use | Do not use |
 |---|---|---|---|
-| `codex` | `codex --version` → **0.142.5** (model-name rules verified on 0.128.0; `gpt-6.1-sol` smoke-tested on 0.159.2) | The naming rule verified on 0.128.0: bare version strings such as `gpt-5.5`/`gpt-5.4`, no `-codex`/`-pro` suffix. They are unverified against 0.142.5 but kept, because the naming grammar is unlikely to have inverted. Smoke-test a model name before its first live dispatch. Current per-model status is in `dispatch-commands.md`. | `-codex` / `-pro` suffixed names. |
+| `codex` | Heavy lineup smoke-tested on **0.177.3**. Astra requires 0.177 or newer. | The naming rule verified on 0.128.0: bare version strings such as `gpt-5.5`/`gpt-5.4`, no `-codex`/`-pro` suffix. Smoke-test a model name before its first live dispatch. Current per-model status is in `dispatch-commands.md`. | `-codex` / `-pro` suffixed names. |
 | `gemini` (free-tier CLI) | **Binary does not exist on this box.** The free-tier CLI is permanently dead (`IneligibleTierError`). | Nothing. `agy` is the sole Gemini path. | Its flags (`--prompt-file`, `--include-directories`), including from the stale `phase-super-swarm` worktree skill. Do not resurrect them. |
 | `agy` | `agy --version` → **1.1.0**, matching the routing memory. | Gemini review leg and fast parsing tasks (see routing policy and `dispatch-commands.md#gemini-through-agy`). | The constraint-review tier. |
 

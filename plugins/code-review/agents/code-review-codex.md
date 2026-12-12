@@ -1,6 +1,6 @@
 ---
 name: code-review-codex
-description: "Code review a PR or diff using the local Codex CLI. This agent is the Codex LEG of a review, not the whole review: the model tiers below are the Codex leg only. A release (dev -> main) or super-swarm gate uses the lineup in the super-swarm skill (plugins/code-review/skills/super-swarm/SKILL.md), which always includes Claude reviewers (Opus/Opus subagents) beside the Codex ones. One invocation = one reviewer = one model, passed explicitly with -m (default gpt-6.1-sol). The orchestrator picks the review tier by size/risk: small = gpt-6.1-sol; medium = gpt-5.6-sol + gpt-6.1-sol; heavy/risky and the Codex leg of a full super-swarm = gpt-6-astra + gpt-5.6-sol + gpt-6.1-sol, each dispatched as a separate reviewer. Use as part of the agent swarm review pattern. Codex is exceptional at finding architectural / security / protocol bugs that other reviewers miss (prompt injection, TOCTOU, sync I/O on hot paths, dead code, race conditions). Each invocation writes a prompt file to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/code-review-codex-<topic>-<ts>.md for audit trail. Pair with a Claude subagent reviewer for the local pre-push swarm."
+description: "Code review a PR or diff using the local Codex CLI. This agent is the Codex LEG of a review, not the whole review: the model tiers below are the Codex leg only. A release (dev -> main) or super-swarm gate uses the lineup in the super-swarm skill (plugins/code-review/skills/super-swarm/SKILL.md), which always includes Claude reviewers (Opus/Opus subagents) beside the Codex ones. One invocation = one reviewer = one model, passed explicitly with -m (default gpt-6.1-sol). The orchestrator picks the review tier by size/risk: small = gpt-6.1-sol; medium = gpt-5.6-sol + gpt-6.1-sol; heavy/risky and the Codex leg of a full super-swarm = gpt-6.3-astra + gpt-6.2-sol + gpt-5.6-sol, each dispatched as a separate reviewer. Use as part of the agent swarm review pattern. Codex is exceptional at finding architectural / security / protocol bugs that other reviewers miss (prompt injection, TOCTOU, sync I/O on hot paths, dead code, race conditions). Each invocation writes a prompt file to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/code-review-codex-<topic>-<ts>.md for audit trail. Pair with a Claude subagent reviewer for the local pre-push swarm."
 tools: Bash, Read, Write
 model: sonnet
 maxTurns: 10
@@ -129,7 +129,7 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    ## Codex review summary
 
    **Audit file:** ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/code-review-codex-<topic>-<ts>.md
-   **Model:** <gpt-6.1-sol|gpt-5.6-sol|gpt-6-astra>
+   **Model:** <gpt-6.1-sol|gpt-5.6-sol|gpt-6.2-sol|gpt-6.3-astra>
    **Verdict:** CLEAN | NEEDS_FIXES
    **Findings:** <count>
 
@@ -167,7 +167,7 @@ The orchestrator could just call `codex exec` directly inline, but packaging it 
   |---|---|
   | Small | `gpt-6.1-sol` |
   | Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-  | Heavy / risky, and the full super-swarm | `gpt-6-astra` + `gpt-5.6-sol` + `gpt-6.1-sol` |
+  | Heavy / risky, and the full super-swarm | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
 
 - Always pass `-m <model>` explicitly; the default when the dispatch names none is
   `gpt-6.1-sol`. Effort still comes from config.

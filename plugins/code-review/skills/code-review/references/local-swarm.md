@@ -71,11 +71,11 @@ In pre-push mode the first line is `Review this change` instead.
    consolidates all PR comments.
 2. **Codex**: use the bundled `code-review-codex` agent or the direct recipe below.
    Small: `gpt-6.1-sol`; medium: `gpt-5.6-sol` plus `gpt-6.1-sol`; heavy/risky:
-   `gpt-6-astra` plus both Sol models. Each model is an independent reviewer with
+   `gpt-6.3-astra` plus `gpt-6.2-sol` and `gpt-5.6-sol`. Each model is an independent reviewer with
    a distinct `$RUN_DIR/tier2-<model>.md` output; always pin `-m`.
 3. **Direct Claude Sonnet**: use the noninteractive recipe below and write
    `$RUN_DIR/tier3.md`. This provides a separate Claude model lens from the subagent.
-4. **Gemini**: use the `agy` recipe below with `GEMINI_MODEL` chosen as in
+4. **Gemini**: use the sandboxed `agy` recipe below. See
    [Gemini through agy](../../super-swarm/references/dispatch-commands.md#gemini-through-agy).
    Its reply on stdout is the review, `$RUN_DIR/tier4.md`; stderr goes to
    `$RUN_DIR/tier4.log`. If Gemini fails or runs out of quota, continue without it
@@ -108,7 +108,7 @@ claude --safe-mode --setting-sources user -p "$(cat "$RUN_DIR/brief.md")" \
   </dev/null > "$RUN_DIR/tier3.md" 2> "$RUN_DIR/tier3.log"
 
 # Tier 4: Gemini. The reply on stdout is the review; stderr is the log.
-agy -p "$(cat "$RUN_DIR/brief.md")" --model "$GEMINI_MODEL" --dangerously-skip-permissions \
+agy -p "$(cat "$RUN_DIR/brief.md")" --model gemini-4-neon-xhigh --sandbox \
   </dev/null > "$RUN_DIR/tier4.md" 2> "$RUN_DIR/tier4.log"
 ```
 
