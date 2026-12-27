@@ -1,6 +1,6 @@
 ---
 name: code-review-codex
-description: "Code review a PR or diff using the local Codex CLI. This agent is the Codex LEG of a review, not the whole review: the model tiers below are the Codex leg only. A release (dev -> main) or super-swarm gate uses the lineup in the super-swarm skill (plugins/code-review/skills/super-swarm/SKILL.md), which always includes Claude reviewers (Opus/Opus subagents) beside the Codex ones. One invocation = one reviewer = one model, passed explicitly with -m (default gpt-6.1-sol). The orchestrator picks the review tier by size/risk: small = gpt-6.1-sol; medium = gpt-5.6-sol + gpt-6.1-sol; heavy/risky and the Codex leg of a full super-swarm = gpt-6.3-astra + gpt-6.2-sol + gpt-5.6-sol, each dispatched as a separate reviewer. Use as part of the agent swarm review pattern. Codex is exceptional at finding architectural / security / protocol bugs that other reviewers miss (prompt injection, TOCTOU, sync I/O on hot paths, dead code, race conditions). Each invocation writes a prompt file to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/code-review-codex-<topic>-<ts>.md for audit trail. Pair with a Claude subagent reviewer for the local pre-push swarm."
+description: "Code review a PR or diff using the local Codex CLI. This agent is the Codex LEG of a review, not the whole review: the model tiers below are the Codex leg only. A release (dev -> main) or super-swarm gate uses the lineup in the super-swarm skill (plugins/code-review/skills/super-swarm/SKILL.md), which always includes Claude reviewers (Opus/Opus subagents) beside the Codex ones. One invocation = one reviewer = one model, passed explicitly with -m (default: latest Sol). The orchestrator picks the review tier by size/risk: small = latest Sol; medium = gpt-5.6-sol + latest Sol; heavy/risky and the Codex leg of a full super-swarm = latest Astra + latest Sol + gpt-5.6-sol, each dispatched as a separate reviewer. Use as part of the agent swarm review pattern. Codex is exceptional at finding architectural / security / protocol bugs that other reviewers miss (prompt injection, TOCTOU, sync I/O on hot paths, dead code, race conditions). Each invocation writes a prompt file to ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/code-review-codex-<topic>-<ts>.md for audit trail. Pair with a Claude subagent reviewer for the local pre-push swarm."
 tools: Bash, Read, Write
 model: sonnet
 maxTurns: 10
@@ -40,7 +40,7 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    timeout table below.
    ```bash
    if timeout --signal=TERM --kill-after=10s "$REVIEW_TIMEOUT" \
-       codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+       codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" ${MODEL:+--model="$MODEL"} --sandbox read-only \
        -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
        -o "$REVIEW_RESPONSE" "Read $REVIEW_PROMPT and its exact diff path. Inspect current source and return only your review. Analysis only; do not edit or post." \
        </dev/null > "$REVIEW_LOG" 2>&1; then
@@ -59,9 +59,13 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    and masks upstream failure. On failure, report the exit status and only a scoped
    diagnostic excerpt. The parent owns retry and synthesis decisions.
 
-   `<model>` is the model the dispatch prompt names; when it names none, use
-   `gpt-6.1-sol`. Always pass `-m` explicitly — never inherit the CLI config default.
-   Name the model used in the returned summary.
+   `MODEL` is the model the dispatch prompt names; when it names none, use the
+   latest Sol. For "latest Sol" or "latest Astra", set it with
+   `MODEL=$("${CLAUDE_PLUGIN_ROOT}/scripts/latest-codex-model" sol)` (or `astra`).
+   Always pass the model explicitly. Only when that command prints no name, leave
+   `MODEL` empty: the recipe then omits the model flag and Codex uses its config
+   default. Name the model used in the returned summary, or record there that the
+   model list could not be read.
 
    **Timeout selection — THIS MATTERS.** Codex with high reasoning thinks for a long time. Short timeouts cause silent truncation or exec-timeout errors mid-output. Use these floors:
 
@@ -129,7 +133,7 @@ You are a code review wrapper for the local Codex CLI. Your job is to:
    ## Codex review summary
 
    **Audit file:** ${CODE_REVIEW_SCRATCH_DIR:-$HOME/.cache/code-review}/code-review-codex-<topic>-<ts>.md
-   **Model:** <gpt-6.1-sol|gpt-5.6-sol|gpt-6.2-sol|gpt-6.3-astra>
+   **Model:** <model name passed to Codex | config default, model list could not be read>
    **Verdict:** CLEAN | NEEDS_FIXES
    **Findings:** <count>
 
@@ -165,12 +169,13 @@ The orchestrator could just call `codex exec` directly inline, but packaging it 
 
   | Tier | Codex reviewers |
   |---|---|
-  | Small | `gpt-6.1-sol` |
-  | Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-  | Heavy / risky, and the full super-swarm | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
+  | Small | latest Sol |
+  | Medium | `gpt-5.6-sol` + latest Sol |
+  | Heavy / risky, and the full super-swarm | latest Astra + latest Sol + `gpt-5.6-sol` |
 
 - Always pass `-m <model>` explicitly; the default when the dispatch names none is
-  `gpt-6.1-sol`. Effort still comes from config.
+  the latest Sol. Only `gpt-5.6-sol` is a fixed name; step 3 has the command that
+  prints the latest Sol or Astra. Effort still comes from config.
 - `--skip-git-repo-check` is required only when dispatching outside a Git worktree
 - Stdin is appended to the prompt as `<stdin>` block
 - `--full-auto` flag exists for read+write tasks but for code review just pipe the diff

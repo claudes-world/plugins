@@ -13,6 +13,7 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 - `compare-branches` — multi-model comparative review of two branches/approaches.
 
 ### Scripts
+- `scripts/latest-codex-model` — prints the newest Codex Sol or Astra model name, which the Codex reviewers use.
 - `scripts/gh-pr-rebase-lockfile` — re-syncs a conflicted `pnpm-lock.yaml` after a sibling PR merges into the base branch.
 - `scripts/gh-pr-cycle` — deprecated. Closes and reopens a PR so cloud reviewers run again; cloud reviewers are not part of the default flow.
 

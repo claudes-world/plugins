@@ -70,9 +70,10 @@ In pre-push mode the first line is `Review this change` instead.
    exact `$RUN_DIR/brief.md` prompt and writes `$RUN_DIR/tier1.md`. The parent
    consolidates all PR comments.
 2. **Codex**: use the bundled `code-review-codex` agent or the direct recipe below.
-   Small: `gpt-6.1-sol`; medium: `gpt-5.6-sol` plus `gpt-6.1-sol`; heavy/risky:
-   `gpt-6.3-astra` plus `gpt-6.2-sol` and `gpt-5.6-sol`. Each model is an independent reviewer with
-   a distinct `$RUN_DIR/tier2-<model>.md` output; always pin `-m`.
+   Small: latest Sol; medium: `gpt-5.6-sol` plus latest Sol; heavy/risky:
+   latest Astra plus latest Sol and `gpt-5.6-sol`. Each model is an independent reviewer with
+   a distinct `$RUN_DIR/tier2-<model>.md` output. Set `MODEL` and `MODEL_NAME` for each as in
+   [latest Sol and Astra](../../super-swarm/references/dispatch-commands.md#latest-sol-and-astra).
 3. **Direct Claude Sonnet**: use the noninteractive recipe below and write
    `$RUN_DIR/tier3.md`. This provides a separate Claude model lens from the subagent.
 4. **Gemini**: use the sandboxed `agy` recipe below. See
@@ -85,12 +86,12 @@ Initialize [Codex isolation](codex-isolation.md) with `REVIEW_RUN_DIR="$RUN_DIR"
 The shared brief gives the absolute `REVIEW_WORKTREE` path to all tiers.
 
 ```bash
-# One independent call per selected Codex model; MODEL is chosen above.
-codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+# One independent call per selected Codex model; MODEL and MODEL_NAME are set above.
+codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" ${MODEL:+--model="$MODEL"} --sandbox read-only \
   -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
-  -o "$RUN_DIR/tier2-$MODEL.md" \
+  -o "$RUN_DIR/tier2-$MODEL_NAME.md" \
   "$(cat "$RUN_DIR/brief.md")" \
-  </dev/null > "$RUN_DIR/tier2-$MODEL.log" 2>&1
+  </dev/null > "$RUN_DIR/tier2-$MODEL_NAME.log" 2>&1
 
 # Capture the final response without granting shell or write tools.
 # Tier 1: the Claude subagent leg, on the session model, without plugins.
