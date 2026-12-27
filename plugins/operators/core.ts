@@ -20,20 +20,15 @@ import { homedir } from 'os'
 import { dirname, join, resolve } from 'path'
 
 export type JsonObject = Record<string, unknown>
-export type CodexRole = 'wingman' | 'implement'
 export type Sandbox = 'workspace-write' | 'danger-full-access'
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh'
-export type JobStatus = 'running' | 'done' | 'failed' | 'failed_capture' | 'orphaned'
 
 export type Runtime = {
   stateDir: string
   sessionDir: string
   logDir: string
-  jobDir: string
-  stdinDir: string
   logTailBytes: number
   logHeadBytes: number
-  maxWaitSeconds: number
 }
 
 export type SessionRecord = {
@@ -45,12 +40,10 @@ export type SessionRecord = {
   sandbox: Sandbox
   network: boolean
   model: string | null
-  role: CodexRole
   created_ts: string
   last_used_ts: string
   turns: number
   journal_path: string | null
-  last_stage: number | null
 }
 
 export type RunResult = {
@@ -66,7 +59,6 @@ export type RunIntent =
   | {
       kind: 'codex_fresh'
       session: string
-      role: CodexRole
       cwd: string
       effort: Effort
       sandbox: Sandbox
@@ -75,41 +67,13 @@ export type RunIntent =
       journalPath: string | null
       journalMode: string | null
       journalMessage: string | null
-      lastStage: number | null
-      register: boolean
     }
   | {
       kind: 'codex_resume'
       session: string
       journalMode: string | null
       journalMessage: string | null
-      lastStage: number | null
     }
-
-export type JobSpec = {
-  job: string
-  argv: string[]
-  cwd: string
-  stdinPath: string
-  logPath: string
-  runnerLogPath: string
-  intent: RunIntent | null
-  startedTs: string
-}
-
-export type JobRecord = {
-  job: string
-  status: JobStatus
-  pid: number
-  started_ts: string
-  ended_ts?: string
-  exit_code?: number
-  log_path: string
-  runner_log_path?: string
-  session?: string
-  codex_session_id?: string
-  error?: string
-}
 
 export type JsonRpcMessage = JsonObject
 
@@ -249,16 +213,13 @@ export function runtimeFromConfig(opts: {
     stateDir,
     sessionDir: join(stateDir, 'sessions'),
     logDir: join(stateDir, 'logs'),
-    jobDir: join(stateDir, 'jobs'),
-    stdinDir: join(stateDir, 'stdin'),
     logTailBytes: clampInt(config.log_tail_bytes, 20_000, 1024, 10 * 1024 * 1024),
     logHeadBytes: clampInt(config.log_head_bytes, 4_000, 1024, 1024 * 1024),
-    maxWaitSeconds: clampInt(config.operator_result_max_wait_seconds, 300, 0, 3600),
   }
 }
 
 export function ensureDirs(rt: Runtime): void {
-  for (const dir of [rt.stateDir, rt.sessionDir, rt.logDir, rt.jobDir, rt.stdinDir]) {
+  for (const dir of [rt.stateDir, rt.sessionDir, rt.logDir]) {
     mkdirSync(dir, { recursive: true, mode: 0o700 })
     try {
       chmodSync(dir, 0o700)
@@ -342,12 +303,10 @@ export function loadSession(rt: Runtime, name: string): SessionRecord {
     sandbox: parsed.sandbox,
     network: parseBoolean(parsed.network, false),
     model: optionalString(parsed.model) ?? null,
-    role: parsed.role === 'wingman' ? 'wingman' : 'implement',
     created_ts: String(parsed.created_ts),
     last_used_ts: String(parsed.last_used_ts),
     turns: Number(parsed.turns) || 0,
     journal_path: optionalString(parsed.journal_path) ?? null,
-    last_stage: typeof parsed.last_stage === 'number' ? parsed.last_stage : null,
   }
 }
 
@@ -575,10 +534,8 @@ export function codexFreshArgv(bin: string, cwd: string, sandbox: Sandbox, netwo
 }
 
 // `codex exec resume` without -m runs on the CLI config default, not the
-// session's original model, so pass the recorded model (or the caller's
-// default for records written before the model was recorded).
-export function codexResumeArgv(bin: string, record: SessionRecord, defaultModel: string | null = null): string[] {
-  const model = record.model ?? defaultModel
+// session's original model, so callers pass the model explicitly.
+export function codexResumeArgv(bin: string, record: SessionRecord, model: string | null): string[] {
   return [
     bin,
     'exec',
@@ -600,30 +557,22 @@ export function finalizeCodexFresh(rt: Runtime, intent: Extract<RunIntent, { kin
   error?: string
 } {
   const codexSessionId = captureCodexSession(run.combinedText)
-  if (!codexSessionId) {
-    if (!intent.register) return { ok: true }
-    clearSessionReservation(rt, intent.session)
-    return { ok: false, error: 'could not capture codex session id' }
-  }
-  if (intent.register) {
-    const ts = nowIso()
-    saveSession(rt, {
-      name: intent.session,
-      cli: 'codex',
-      codex_session_id: codexSessionId,
-      cwd: intent.cwd,
-      effort: intent.effort,
-      sandbox: intent.sandbox,
-      network: intent.network,
-      model: intent.model,
-      role: intent.role,
-      created_ts: ts,
-      last_used_ts: ts,
-      turns: 1,
-      journal_path: intent.journalPath,
-      last_stage: intent.lastStage,
-    })
-  }
+  if (!codexSessionId) return { ok: false, error: 'could not capture codex session id' }
+  const ts = nowIso()
+  saveSession(rt, {
+    name: intent.session,
+    cli: 'codex',
+    codex_session_id: codexSessionId,
+    cwd: intent.cwd,
+    effort: intent.effort,
+    sandbox: intent.sandbox,
+    network: intent.network,
+    model: intent.model,
+    created_ts: ts,
+    last_used_ts: ts,
+    turns: 1,
+    journal_path: intent.journalPath,
+  })
   appendJournal(intent.journalPath, intent.journalMode, intent.journalMessage, run.stdoutText)
   return { ok: true, codexSessionId }
 }
@@ -636,14 +585,13 @@ export function finalizeCodexResume(rt: Runtime, intent: Extract<RunIntent, { ki
   const record = loadSession(rt, intent.session)
   record.turns += 1
   record.last_used_ts = nowIso()
-  if (intent.lastStage !== null) record.last_stage = intent.lastStage
   saveSession(rt, record)
   appendJournal(record.journal_path, intent.journalMode, intent.journalMessage, run.stdoutText)
   return { ok: true, codexSessionId: record.codex_session_id }
 }
 
 export function finalizeIntent(rt: Runtime, intent: RunIntent | null, run: RunResult): { ok: boolean; codexSessionId?: string; error?: string } {
-  if (!intent) return { ok: run.exitCode === 0, error: run.exitCode === 0 ? undefined : `exit code ${run.exitCode}` }
+  if (!intent) return { ok: true }
   if (intent.kind === 'codex_fresh') return finalizeCodexFresh(rt, intent, run)
   return finalizeCodexResume(rt, intent, run)
 }
@@ -666,148 +614,6 @@ export function pidAlive(pid: number): boolean {
     if (err instanceof Error && 'code' in err && err.code === 'ESRCH') return false
     return true
   }
-}
-
-export function jobStatusPath(rt: Runtime, job: string): string {
-  return join(rt.jobDir, `${safeName(job)}.json`)
-}
-
-export function writeJob(rt: Runtime, record: JobRecord): void {
-  atomicReplace(jobStatusPath(rt, record.job), stringify(record))
-}
-
-export function loadJob(rt: Runtime, job: string): JobRecord {
-  return asObject(JSON.parse(readFileSync(jobStatusPath(rt, job), 'utf8'))) as JobRecord
-}
-
-export async function runJob(rt: Runtime, specPath: string): Promise<void> {
-  ensureDirs(rt)
-  const spec = asObject(JSON.parse(readFileSync(specPath, 'utf8'))) as JobSpec
-  let status = loadJob(rt, spec.job)
-  status.pid = process.pid
-  writeJob(rt, status)
-  const stdinText = readFileSync(spec.stdinPath, 'utf8')
-  try {
-    const run = spec.intent
-      ? await runCodexCli(spec.argv, spec.cwd, stdinText, spec.logPath)
-      : await runCli(spec.argv, spec.cwd, stdinText, spec.logPath)
-    const final = run.exitCode === 0 ? finalizeIntent(rt, spec.intent, run) : { ok: false, error: `exit code ${run.exitCode}` }
-    if (!final.ok && spec.intent?.kind === 'codex_fresh' && spec.intent.register) {
-      clearSessionReservation(rt, spec.intent.session)
-    }
-    status = {
-      ...status,
-      status: run.exitCode !== 0 ? 'failed' : final.ok ? 'done' : final.error?.includes('session id') ? 'failed_capture' : 'failed',
-      ended_ts: nowIso(),
-      exit_code: run.exitCode,
-      codex_session_id: final.codexSessionId,
-      error: final.error,
-    }
-  } catch (err) {
-    if (spec.intent?.kind === 'codex_fresh' && spec.intent.register) {
-      clearSessionReservation(rt, spec.intent.session)
-    }
-    status = {
-      ...status,
-      status: 'failed',
-      ended_ts: nowIso(),
-      error: err instanceof Error ? err.message : String(err),
-    }
-  }
-  writeJob(rt, status)
-}
-
-export async function startBackground(
-  rt: Runtime,
-  serverPath: string,
-  session: string,
-  argv: string[],
-  cwd: string,
-  stdinText: string,
-  path: string,
-  intent: RunIntent | null,
-  replace = false,
-): Promise<string> {
-  if (intent?.kind === 'codex_fresh' && intent.register) reserveSessionName(rt, session, replace)
-  const job = `${safeName(session)}-${stamp()}-${randomBytes(3).toString('hex')}`
-  const stdinPath = join(rt.stdinDir, `${job}.txt`)
-  const specPath = join(rt.jobDir, `${job}.spec.json`)
-  const runnerLogPath = join(rt.logDir, `${job}.runner.log`)
-  let runnerLogFd: number | null = null
-  try {
-    const startedTs = nowIso()
-    runnerLogFd = openPrivateLog(runnerLogPath)
-    atomicReplace(stdinPath, stdinText)
-    atomicReplace(specPath, stringify({ job, argv, cwd, stdinPath, logPath: path, runnerLogPath, intent, startedTs } satisfies JobSpec))
-    writeJob(rt, { job, status: 'running', pid: process.pid, started_ts: startedTs, log_path: path, runner_log_path: runnerLogPath, session })
-    const proc = Bun.spawn([process.execPath, serverPath, '__run_job', specPath], {
-      cwd: dirname(serverPath),
-      stdin: 'ignore',
-      stdout: runnerLogFd,
-      stderr: runnerLogFd,
-      env: process.env,
-    })
-    closeSync(runnerLogFd)
-    runnerLogFd = null
-    proc.unref()
-    if (intent?.kind === 'codex_fresh' && intent.register) {
-      atomicReplace(reservationPath(rt, session), stringify({ name: session, reserved_ts: startedTs, pid: proc.pid }))
-    }
-    writeJob(rt, { job, status: 'running', pid: proc.pid, started_ts: startedTs, log_path: path, runner_log_path: runnerLogPath, session })
-    return job
-  } catch (err) {
-    if (runnerLogFd !== null) {
-      const msg = err instanceof Error ? err.message : String(err)
-      writeFileSync(runnerLogFd, `runner spawn failed: ${msg}\nserver: ${serverPath}\n`)
-    }
-    if (intent?.kind === 'codex_fresh' && intent.register) clearSessionReservation(rt, session)
-    throw err
-  } finally {
-    if (runnerLogFd !== null) closeSync(runnerLogFd)
-  }
-}
-
-function abnormalLogTails(rt: Runtime, record: JobRecord): string {
-  const sections: string[] = []
-  if (existsSync(record.log_path)) {
-    if (record.status === 'failed_capture') {
-      sections.push(`## job log head\n${headFile(rt, record.log_path) || '[job log is empty]'}`)
-    }
-    sections.push(`## job log tail\n${tailFile(rt, record.log_path) || '[job log is empty]'}`)
-  }
-  if (record.runner_log_path && existsSync(record.runner_log_path)) {
-    sections.push(`## runner log tail\n${tailFile(rt, record.runner_log_path) || '[runner log is empty]'}`)
-  }
-  return sections.length > 0 ? sections.join('\n\n') : 'no log was produced'
-}
-
-export async function operatorResult(rt: Runtime, job: string, waitSecondsRaw: unknown): Promise<ReturnType<typeof content>> {
-  const waitSeconds = Math.min(clampInt(waitSecondsRaw, 0, 0, rt.maxWaitSeconds), rt.maxWaitSeconds)
-  const deadline = Date.now() + waitSeconds * 1000
-  let record = loadJob(rt, job)
-  while (record.status === 'running' && Date.now() < deadline) {
-    await Bun.sleep(500)
-    record = loadJob(rt, job)
-  }
-  if (record.status === 'running' && !pidAlive(record.pid)) {
-    record = { ...record, status: 'orphaned', ended_ts: nowIso(), error: 'job pid is no longer alive' }
-    writeJob(rt, record)
-  }
-  const isError = record.status === 'failed' || record.status === 'failed_capture' || record.status === 'orphaned'
-  const body = `job ${record.status}${record.error ? `: ${record.error}` : ''}\n\n${isError ? abnormalLogTails(rt, record) : tailFile(rt, record.log_path)}`
-  return content(
-    toolText(body, {
-      job,
-      status: record.status,
-      session: record.session,
-      codex_session_id: record.codex_session_id,
-      exit_code: record.exit_code,
-      log_path: record.log_path,
-      runner_log_path: record.runner_log_path,
-      pid: record.pid,
-    }),
-    isError,
-  )
 }
 
 export function recentLogs(rt: Runtime, name: string): string[] {

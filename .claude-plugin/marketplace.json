@@ -107,8 +107,8 @@
     },
     {
       "name": "operators",
-      "description": "Policy-free operator dispatch and named Wingman co-researcher sessions for Codex and agy.",
-      "version": "0.3.1",
+      "description": "Named Wingman co-researcher sessions on Codex, and one-shot Gemini analysis through agy.",
+      "version": "0.4.0",
       "keywords": [
         "mcp",
         "codex",

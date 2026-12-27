@@ -25,8 +25,7 @@ Review **policy and doctrine** for multi-model swarm code review. This plugin is
 ## Standalone review dispatch
 
 Use the isolated direct CLI recipes in the skills for every review, including
-short reviews. The general-purpose `operators.codex_exec` launcher does not
-provide the isolation this workflow requires and is not a review dispatch path.
+short reviews.
 Codex uses a neutral runner with external tools disabled; Claude exposes only
 reading/searching tools. Gemini runs as a swarm and super-swarm leg through `agy`
 (newest Neon model, see dispatch commands); it is never the constraint reviewer. See [Codex isolation](skills/code-review/references/codex-isolation.md)

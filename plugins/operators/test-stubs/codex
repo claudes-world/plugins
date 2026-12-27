@@ -1,23 +1,23 @@
 #!/usr/bin/env bun
 
-import { appendFileSync, existsSync, readdirSync } from 'fs'
-import { join } from 'path'
+import { appendFileSync } from 'fs'
+
+// Newest listed Astra is 1.10; the higher one is hidden. OPERATORS_STUB_MODELS replaces the output.
+if (process.argv[2] === 'debug' && process.argv[3] === 'models') {
+  const models = ['1.9-astra', '1.10-astra', '1-astra', '1.11-astra', '1.12-sol'].map(v => ({ slug: `gpt-${v}`, visibility: v === '1.11-astra' ? 'hide' : 'list' }))
+  console.log(process.env.OPERATORS_STUB_MODELS ?? JSON.stringify({ models }))
+  process.exit(0)
+}
 
 const stdin = await new Response(Bun.stdin.stream()).text()
 const argv = process.argv.slice(2)
 const trace = process.env.OPERATORS_STUB_TRACE
 if (trace) {
-  const jobDir = process.env.OPERATORS_STATE_DIR ? join(process.env.OPERATORS_STATE_DIR, 'jobs') : null
-  const jobFilesAtStartup = jobDir && existsSync(jobDir) ? readdirSync(jobDir).filter(file => file.endsWith('.json')) : []
-  appendFileSync(trace, `${JSON.stringify({ tool: 'codex', cwd: process.cwd(), argv, stdin, jobFilesAtStartup })}\n`)
+  appendFileSync(trace, `${JSON.stringify({ tool: 'codex', cwd: process.cwd(), argv, stdin })}\n`)
 }
 
-if (stdin.includes('SLEEP_LONG')) await Bun.sleep(1200)
-if (stdin.includes('LARGE_OUTPUT')) console.log('X'.repeat(1200))
 if (stdin.includes('DECOY_UUID')) console.log('decoy 99999999-8888-7777-6666-555555555555')
 if (!argv.includes('resume') && !stdin.includes('NO_UUID')) {
   console.log(stdin.includes('DECOY_UUID') ? 'session id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' : 'codex session: 11111111-2222-3333-4444-555555555555')
 }
 console.log('stub codex reply')
-
-if (stdin.includes('EXIT_7')) process.exit(7)

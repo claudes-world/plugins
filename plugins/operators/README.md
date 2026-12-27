@@ -1,42 +1,14 @@
 # Operators MCP Plugin
 
-Policy-free dispatch tools for teammate CLIs: Codex for coding and Wingman co-research, and Gemini through `agy`.
+Tools for teammate CLIs: Wingman co-research sessions on Codex, and one-shot Gemini analysis through `agy`.
 
 This server dispatches explicit requests. Apply your own review and service-use policy.
 
 ## Tools
 
-- `codex_plan`: Stage 1 plan-only Codex dispatch. Registers a named implementation session.
-- `codex_implement`: resume the named session for Stage 2/4 implementation.
-- `codex_critique`: resume the named session for Stage 3/5 self-review.
-- `codex_exec`: one-shot fresh Codex call for quick work that does not need a registry entry.
-- `codex_result`: fetch a background Codex job.
 - `agy_ask`: one-shot Gemini-only analysis via `agy`.
-- `operator_sessions`: list or inspect Codex implementation sessions.
 - `wingman_ask`: create or resume a named Codex co-researcher session.
 - `wingman_sessions`: list or inspect Wingman sessions.
-
-## Codex Steering Pattern
-
-### Staged work
-
-Use the staged tools for non-trivial implementation:
-
-1. `codex_plan`: make Codex inspect and plan without editing.
-2. `codex_implement`: approve/refine the plan and let it edit.
-3. `codex_critique`: ask Codex what is still missing.
-4. `codex_implement`: apply accepted follow-up work.
-5. `codex_critique`: ask once more, then stop when the returns diminish.
-
-Fresh Codex dispatches (`codex_plan`, `codex_exec`) pass `-m gpt-6.1-sol` unless the call sets `model`. `codex_implement` and `codex_critique` resume on the model recorded for the session (sessions recorded without one resume on `gpt-6.1-sol`); `-m` is always passed on resume because `codex exec resume` without it runs on the CLI config default.
-
-Use `codex_exec` for short one-shot analysis or mechanical dispatches where session continuity does not matter. Because it does not write a registry entry, a successful `codex_exec` does not require Codex to print a session UUID; when a UUID is present, the response metadata includes `codex_session_id`. Pass `cwd` explicitly; one-shot tools never inherit the server process directory.
-
-Codex briefs and directives are always sent via stdin. Resume calls use the registered session cwd and put options before `resume`:
-
-```text
-codex exec --skip-git-repo-check --sandbox <mode> -c approval_policy=never resume <SID>
-```
 
 ## Wingman co-research
 
@@ -44,11 +16,22 @@ The `operators:wingman` skill supports short multi-turn research dialog, per-exc
 journaling, and the five prompting modes below. It moved from the Mindsets plugin
 to live alongside `wingman_ask` and `wingman_sessions`; enable Operators to use it.
 
-Fresh sessions use `gpt-6.2-astra` with `low` reasoning effort by default. `new.effort` still overrides effort. Resume calls continue
-the existing Codex session on its recorded model (`-m` is passed on resume
-because `codex exec resume` without it runs on the CLI config default); a record
-without a model resumes on `gpt-6.2-astra`. Session records are not rewritten. After updating the plugin cache, reconnect
-the Operators dispatch MCP server and create a fresh named session to pick up the new default.
+Fresh sessions use the newest Astra model with `low` reasoning effort;
+`new.model` and `new.effort` override them. The model is read from
+`codex debug models` at each start, which begins no turn and uses no quota.
+Versions compare as numbers and hidden models are skipped. If no Astra model can
+be read, `-m` is omitted, Codex uses its own default, and the `model` line of the
+result says so.
+
+Resume calls continue the existing Codex session on its recorded model (`-m` is
+passed on resume because `codex exec resume` without it runs on the CLI config
+default); a record without a model resumes on the newest Astra. Start a new
+session to move to a newer model. Messages are sent via stdin and options go
+before `resume`:
+
+```text
+codex exec --skip-git-repo-check -m <model> --sandbox <mode> -c approval_policy=never resume <SID>
+```
 
 - `open-question`: explore tradeoffs and answer directly.
 - `plan-first-critique`: state a plan, critique it, then recommend.
@@ -78,7 +61,7 @@ The journal records timestamp, mode, user message, and Codex reply.
 
 `agy` is Gemini-only. Non-Gemini model requests are rejected. `agy_ask` accepts optional `effort`: `gemini-3.1-pro` allows `low`/`high`, while `gemini-3.5-flash` allows `low`/`medium`/`high`. Both default to `high` when omitted.
 
-`codex_exec` and `agy_ask` require `cwd` on every call.
+`agy_ask` requires `cwd` on every call.
 
 ## State
 
@@ -87,9 +70,9 @@ Default state: `~/.local/state/operators`
 Override: `OPERATORS_STATE_DIR=/path/to/state`
 
 Wingman keeps its existing separate state at `~/.local/state/wingman`, overridden
-by `WINGMAN_STATE_DIR`. Session names never collide with implementation sessions.
+by `WINGMAN_STATE_DIR`.
 `WINGMAN_CONFIG_PATH` still selects a Wingman config; the bundled default is now
-`wingman-config.json` and preserves the previous settings. Recorded journal paths
+`wingman-config.json`. Recorded journal paths
 and existing session records continue to work without moving or rewriting them.
 Wingman uses `WINGMAN_CODEX_BIN`, falling back to `OPERATORS_CODEX_BIN`. Its fresh
 sessions retain workspace-write with network disabled unless `new.network` is set.
@@ -98,7 +81,11 @@ Full logs live under `logs/`; tool responses return capped tails.
 
 Current output sizes are small enough that the server buffers subprocess stdout/stderr before writing logs. That tradeoff is accepted for v1.
 
-Background orphan detection is pid-only in v1: `codex_result` marks a running job orphaned when the recorded runner pid no longer exists. It does not prove process identity across pid reuse.
+## Removed in 0.4.0
+
+`codex_plan`, `codex_exec`, `codex_implement`, `codex_critique`, `codex_result` and
+`operator_sessions` are gone, and this plugin no longer writes `jobs/`, `stdin/` or
+`sessions/` records under the operators state directory. Old files there are left in place.
 
 ## Migration from the standalone Wingman plugin
 
@@ -110,7 +97,7 @@ hook matchers accordingly. Keep existing Wingman state and journal files in plac
 
 ## Manual Smoke
 
-`./smoke-stdio.sh` launches `bun server.bundle.js` without the test-only transport and checks `initialize`, `tools/list`, and session-listing calls over stdio, including both Wingman tools in the list and a successful `wingman_sessions` response. It is standalone and not wired into the harness; it may not run in this sandbox because of Bun stdin limitations.
+`./smoke-stdio.sh` launches `bun server.bundle.js` without the test-only transport and checks `initialize`, `tools/list` and a successful `wingman_sessions` response over stdio. It is standalone and not wired into the harness; it may not run in this sandbox because of Bun stdin limitations.
 
 ## Standalone use and license
 
@@ -130,5 +117,5 @@ stubs only. Missing CLI calls return an error while session inspection still wor
 The optional `agy` adapter must accept `--model MODEL --effort EFFORT`, optional
 `--add-dir PATH` arguments, `--sandbox --dangerously-skip-permissions`, and `-p PROMPT`, and return analysis on stdout.
 It is user-supplied: no private adapter repository or host installation is needed
-for Codex or session-listing tools. `OPERATORS_AGY_BIN` can select an
+for the Wingman tools. `OPERATORS_AGY_BIN` can select an
 implementation of that contract. Codex uses `OPERATORS_CODEX_BIN`. These optional accounts may incur charges.

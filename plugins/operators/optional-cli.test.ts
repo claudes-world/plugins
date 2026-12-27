@@ -7,7 +7,7 @@ const root = import.meta.dir
 const name = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8')).name
 const prefix = name.toUpperCase()
 
-test('installed MCP reports absent optional CLIs and still lists sessions', async () => {
+test('installed MCP reports absent optional CLIs and still lists wingman sessions', async () => {
   const scratch = mkdtempSync(join(tmpdir(), `${name}-missing-`))
   const config = JSON.parse(readFileSync(join(root, '.mcp.json'), 'utf8'))
   const entry: any = Object.values(config.mcpServers)[0]
@@ -17,7 +17,6 @@ test('installed MCP reports absent optional CLIs and still lists sessions', asyn
     [`${prefix}_TEST_TRANSPORT`]: 'bun-line', [`${prefix}_CODEX_BIN`]: absent,
     OPERATORS_AGY_BIN: absent, WINGMAN_CODEX_BIN: absent, WINGMAN_STATE_DIR: join(scratch, 'wingman') }
   const calls = [['wingman_ask', { session: 'missing', message: 'fixture', new: { cwd: scratch } }],
-    ['codex_exec', { brief: 'fixture', cwd: scratch }],
     ['agy_ask', { prompt: 'fixture', model: 'gemini-3.5-flash', cwd: scratch }]]
   try {
     const messages: any[] = [
@@ -25,7 +24,6 @@ test('installed MCP reports absent optional CLIs and still lists sessions', asyn
       { jsonrpc: '2.0', method: 'notifications/initialized', params: {} },
       ...calls.map(([tool, args], i) => ({ jsonrpc: '2.0', id: i + 2, method: 'tools/call', params: { name: tool, arguments: args } })),
       { jsonrpc: '2.0', id: 98, method: 'tools/call', params: { name: 'wingman_sessions', arguments: {} } },
-      { jsonrpc: '2.0', id: 99, method: 'tools/call', params: { name: 'operator_sessions', arguments: {} } },
     ]
     const child = Bun.spawn(command, { cwd: scratch, env, stdin: new Blob([messages.map(m => JSON.stringify(m)).join('\n') + '\n']), stdout: 'pipe', stderr: 'pipe' })
     const output = await new Response(child.stdout).text()
@@ -39,7 +37,5 @@ test('installed MCP reports absent optional CLIs and still lists sessions', asyn
       expect(result.content[0].text).toContain('absent-cli')
     }
     expect(JSON.parse(replies.find(r => r.id === 98).result.content[0].text)).toEqual([])
-    expect(replies.find(r => r.id === 99).result.isError).not.toBe(true)
-    expect(JSON.parse(replies.find(r => r.id === 99).result.content[0].text)).toEqual([])
   } finally { rmSync(scratch, { recursive: true, force: true }) }
 }, 15000)

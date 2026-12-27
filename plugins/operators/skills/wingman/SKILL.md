@@ -37,11 +37,11 @@ Alternate deliberately; don't get stuck in open-question mode.
 
 Before an experiment starts, ask in an `open-question` turn: "what does this plan fail to measure, and what would make this run impossible to compare with the next one?" Give every run a clock: a `started:` line and elapsed time per phase.
 
-Use `wingman_ask` with a stable `session` name, a `message`, and one of the prompting modes above in `mode`. On the first call, supply `new.cwd` and optionally `new.effort` and `new.journal`; subsequent calls resume the named session. Use `wingman_sessions` to list sessions or inspect one by name.
+Use `wingman_ask` with a stable `session` name, a `message`, and one of the prompting modes above in `mode`. On the first call, supply `new.cwd` and optionally `new.effort`, `new.model` (default: the newest Astra) and `new.journal`; subsequent calls resume the named session. Use `wingman_sessions` to list sessions or inspect one by name.
 
 ## When NOT to use
 
-- Codex writing/refactoring code → use a codex-as-implementer pattern instead (multi-stage plan→implement→critique→improve steering).
+- Codex writing/refactoring code → use a builder agent instead.
 - Solo non-research work, or when a single quick question genuinely needs no back-and-forth.
 - Reviewing diffs or producing deliverables: use reviewer and builder agents.
 
