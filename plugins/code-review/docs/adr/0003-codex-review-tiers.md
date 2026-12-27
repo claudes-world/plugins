@@ -1,6 +1,6 @@
 # 0003. Codex review tiers by diff size and risk
 
-Status: Accepted
+Status: Superseded by 0019
 
 ## Context
 One Codex model per review under-covered risky diffs and over-spent on small ones. The Codex CLI default model later moved to gpt-6.1-sol, and gpt-6-sol was retired.

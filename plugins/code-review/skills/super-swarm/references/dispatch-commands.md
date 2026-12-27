@@ -10,12 +10,11 @@ through stdin or reconstruct flags from old review logs.
 
 | Tier | Codex reviewers |
 |---|---|
-| Small / duo | `gpt-6.1-sol` |
-| Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-| Heavy / full | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
+| Small / duo | latest Sol |
+| Medium | `gpt-5.6-sol` + latest Sol |
+| Heavy / full | latest Astra + latest Sol + `gpt-5.6-sol` |
 
-The heavy lineup was smoke-tested on Codex CLI 0.177.3.
-`gpt-6.3-astra` requires Codex CLI 0.177 or newer.
+Only `gpt-5.6-sol` is a fixed name; see [latest Sol and Astra](#latest-sol-and-astra).
 
 Each selected model is an independent reviewer. Every cross-family full or duo
 run also includes at least one Claude reviewer. Additional Claude models are
@@ -25,6 +24,29 @@ leg in swarm-review and super-swarm (see [Gemini through agy](#gemini-through-ag
 it is not a required family and never the constraint reviewer. Use the user's existing authorized
 subscriptions and inspect current CLI help and account entitlement when needed;
 model names in old artifacts are not an availability guarantee.
+
+## Latest Sol and Astra
+
+[latest-codex-model](../../../scripts/latest-codex-model) prints the newest Sol or
+Astra from `codex debug models` (checked on Codex CLI 0.177.3). It starts no turn
+and uses no quota. Set these once per Codex reviewer, in the same shell call as
+the recipe that uses them:
+
+```bash
+LEG=sol   # sol, astra or gpt-5.6-sol
+case "$LEG" in
+  sol|astra) MODEL=$("${CLAUDE_PLUGIN_ROOT}/scripts/latest-codex-model" "$LEG") ;;
+  *) MODEL=$LEG ;;
+esac
+MODEL_NAME=${MODEL:-config-default-$LEG}
+```
+
+`CLAUDE_PLUGIN_ROOT` is this plugin's folder. If the shell does not have it, write
+the folder's absolute path instead.
+
+If the script prints no name, `MODEL` stays empty, the recipes omit the model flag
+and Codex uses its config default. Run the reviewer that way and record in the
+review that the model list could not be read.
 
 ## Gemini through agy
 
@@ -70,7 +92,7 @@ If the review fails, record the missing leg in the consolidation.
 
 ## Codex: capture the final response separately
 
-Set `MODEL` to the explicitly selected model. Initialize
+Set `MODEL` and `MODEL_NAME` as in [latest Sol and Astra](#latest-sol-and-astra). Initialize
 [Codex isolation](../../code-review/references/codex-isolation.md) with
 `REVIEW_RUN_DIR="$CODE_REVIEW_SCRATCH_DIR"`. The staged prompt names the absolute
 isolated source worktree at the recorded PR head. Native `-o` captures the final assistant response outside
@@ -79,11 +101,11 @@ product-code write access.
 
 ```bash
 mkdir -p "$CODE_REVIEW_SCRATCH_DIR/reviews" "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs"
-codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" -m "$MODEL" --sandbox read-only \
+codex exec --ephemeral --skip-git-repo-check --ignore-rules "${CODEX_REVIEW_ARGS[@]}" ${MODEL:+--model="$MODEL"} --sandbox read-only \
     -c approval_policy=never -C "$CODEX_REVIEW_CWD" \
-    -o "$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-codex-${MODEL}.md" \
+    -o "$CODE_REVIEW_SCRATCH_DIR/reviews/pr${PR_NUM}-codereview-codex-${MODEL_NAME}.md" \
     "$(cat "$CODE_REVIEW_SCRATCH_DIR/swarm-prompt-${PR_NUM}.txt")" \
-    </dev/null > "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/codex-${MODEL}.log" 2>&1
+    </dev/null > "$CODE_REVIEW_SCRATCH_DIR/swarm-pr${PR_NUM}-logs/codex-${MODEL_NAME}.log" 2>&1
 ```
 
 The parent records the process exit status. A successful exit and nonempty assigned

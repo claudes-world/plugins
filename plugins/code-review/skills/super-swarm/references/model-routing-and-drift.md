@@ -49,7 +49,7 @@ Checklist for the next vendor someone is excited about:
 
 | Tool | Last version checked on the box | Use | Do not use |
 |---|---|---|---|
-| `codex` | Heavy lineup smoke-tested on **0.177.3**. Astra requires 0.177 or newer. | The naming rule verified on 0.128.0: bare version strings such as `gpt-5.5`/`gpt-5.4`, no `-codex`/`-pro` suffix. Smoke-test a model name before its first live dispatch. Current per-model status is in `dispatch-commands.md`. | `-codex` / `-pro` suffixed names. |
+| `codex` | Heavy lineup smoke-tested on **0.177.3**. | Sol and Astra: the name `scripts/latest-codex-model` prints (see `dispatch-commands.md`). `gpt-5.6-sol` is the only fixed name. Smoke-test a model name before its first live dispatch. | `-codex` / `-pro` suffixed names. |
 | `gemini` (free-tier CLI) | **Binary does not exist on this box.** The free-tier CLI is permanently dead (`IneligibleTierError`). | Nothing. `agy` is the sole Gemini path. | Its flags (`--prompt-file`, `--include-directories`), including from the stale `phase-super-swarm` worktree skill. Do not resurrect them. |
 | `agy` | `agy --version` → **1.1.0**, matching the routing memory. | Gemini review leg and fast parsing tasks (see routing policy and `dispatch-commands.md#gemini-through-agy`). | The constraint-review tier. |
 

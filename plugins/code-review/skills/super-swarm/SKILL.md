@@ -104,9 +104,12 @@ by diff size and risk; each Codex model runs as a separate reviewer:
 
 | Tier | Codex reviewers |
 |---|---|
-| Small | `gpt-6.1-sol` |
-| Medium | `gpt-5.6-sol` + `gpt-6.1-sol` |
-| Heavy / risky, and every full super-swarm | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol` |
+| Small | latest Sol |
+| Medium | `gpt-5.6-sol` + latest Sol |
+| Heavy / risky, and every full super-swarm | latest Astra + latest Sol + `gpt-5.6-sol` |
+
+`${CLAUDE_PLUGIN_ROOT}/scripts/latest-codex-model` prints the latest Sol or Astra; see
+[latest Sol and Astra](references/dispatch-commands.md#latest-sol-and-astra).
 
 A full-lineup run below is always the heavy tier on the Codex leg.
 
@@ -118,7 +121,7 @@ A full-lineup run below is always the heavy tier on the Codex leg.
   in the first place.
 - **Release gates**: honor additional lineup and approval requirements in the
   consuming repository. Run long reviews directly from the orchestrator's turn.
-- **Duo** (`--duo`): one codex instance (`gpt-6.1-sol`, the small tier) + one Claude Opus instance (`claude --safe-mode --setting-sources user -p ... --model opus`, run without plugins so the reviewer cannot load this skill and start its own swarm). Use only
+- **Duo** (`--duo`): one codex instance (latest Sol, the small tier) + one Claude Opus instance (`claude --safe-mode --setting-sources user -p ... --model opus`, run without plugins so the reviewer cannot load this skill and start its own swarm). Use only
   for small, low-risk, non-privileged diffs.
 - Pass `--full` to force full lineup regardless of size heuristics; `--duo` to force
   scaled-down. Default is judgment against the criteria above — when in doubt, run
@@ -253,7 +256,7 @@ Families (full lineup):
 
 | Family | CLI | Models | Off/On Max quota |
 |---|---|---|---|
-| Codex | `codex exec -m <model>` | `gpt-6.3-astra` + `gpt-6.2-sol` + `gpt-5.6-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
+| Codex | `codex exec -m <model>` | latest Astra + latest Sol + `gpt-5.6-sol`, one reviewer each (heavy tier) — invocation per `references/dispatch-commands.md` | Off (ChatGPT sub) |
 | Direct Claude | `claude -p` | Sonnet / Opus (at least one required) | **On Anthropic Max** — required cross-family coverage; extra models are optional |
 | Gemini | `agy -p --model gemini-4-neon-xhigh --sandbox` | One reviewer — invocation per `references/dispatch-commands.md#gemini-through-agy` | Off Max (Google sub); on quota exhaustion continue without it |
 | Grok | `grok -p` | One reviewer, high reasoning effort | Off Max |
