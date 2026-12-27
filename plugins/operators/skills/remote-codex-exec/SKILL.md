@@ -137,8 +137,8 @@ ssh <mac> 'pgrep -fl "codex.*exec"; tail -n 20 "<workdir>/codex-run1-<label>.log
 
 Poll every 20-30 s from a background task, not in a foreground loop. The log
 prints `session id: <uuid>` near the top. Continue the same session for a
-follow-up directive with `codex exec resume <id>` (same cwd rule as the local
-codex-implement skill: run it from the original working directory).
+follow-up directive with `codex exec resume <id>`, run from the original
+working directory.
 
 Extract the id from the previous run's log BEFORE truncating or overwriting it,
 and never run `: > codex.log` before that copy:
